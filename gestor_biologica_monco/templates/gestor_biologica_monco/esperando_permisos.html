@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Agrícola Moncopulli - Esperando Permisos del Administrador</title>
+    {% include "gestor_biologica_monco/_icono_app.html" %}
     <style>
         :root {
             --primary: #0f4a29;
@@ -47,11 +48,14 @@
             margin-bottom: 22px;
         }
         .brand-row img {
-            width: 48px;
-            height: 48px;
-            border-radius: 10px;
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
             object-fit: cover;
-            border: 2px solid var(--primary);
+            object-position: center;
+            transform: scale(1);
+            clip-path: circle(44% at 50% 50%);
+            scale: 1.14;
         }
         .brand-row .brand-text {
             text-align: left;

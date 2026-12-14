@@ -1,0 +1,73 @@
+{% if bovino_seleccionado %}
+<div class="lin-tree" data-bovino="{{ bovino_seleccionado.id_bovino }}" data-rfid="{{ bovino_seleccionado.codigo_rfid }}">
+
+    <!-- Ascendencia -->
+    <section class="lin-section lin-up">
+        <h4 class="lin-section-title">
+            <span>Ascendencia</span>
+            <span class="lin-count">{{ antecesores|length }}</span>
+        </h4>
+        {% if antecesores %}
+        <div class="lin-nodes">
+            {% for ant in antecesores %}
+            {% if ant.id_bovino %}
+            <a class="lin-node lin-node-link" href="/linaje/?consultar={{ ant.id_bovino }}" data-bovino="{{ ant.id_bovino }}" style="--n: {{ forloop.counter0 }}">
+            {% else %}
+            <div class="lin-node" style="--n: {{ forloop.counter0 }}">
+            {% endif %}
+                <span class="lin-rel">{{ ant.relacion }}</span>
+                <strong>{{ ant.identificador }}</strong>
+                <small>{{ ant.raza }} · {{ ant.detalle }}</small>
+                <span class="lin-estado">{{ ant.estado }}</span>
+                {% if ant.id_bovino %}<span class="lin-go" aria-hidden="true">›</span>{% endif %}
+            {% if ant.id_bovino %}</a>{% else %}</div>{% endif %}
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="lin-empty">Sin padres ni abuelos registrados.</div>
+        {% endif %}
+    </section>
+
+    <!-- Animal consultado (centro del árbol) -->
+    <div class="lin-center">
+        <span class="lin-center-avatar {% if bovino_seleccionado.sexo == 'Macho' %}macho{% endif %}">{% if bovino_seleccionado.sexo == 'Macho' %}♂{% else %}♀{% endif %}</span>
+        <div class="lin-center-info">
+            <strong>{{ bovino_seleccionado.codigo_rfid }}</strong>
+            <div class="lin-chips">
+                <span>{{ bovino_seleccionado.sexo }}</span>
+                <span>{{ bovino_seleccionado.raza.nombre_raza|default:"Sin raza" }}</span>
+                <span>Nac. {{ bovino_seleccionado.fecha_nacimiento|date:"d/m/Y" }}</span>
+                <span class="lin-chip-estado">{{ bovino_seleccionado.estado_actual }}</span>
+            </div>
+        </div>
+    </div>
+    {% if bovino_seleccionado.sexo == 'Hembra' %}
+    <a href="/verificar/?bovino={{ bovino_seleccionado.id_bovino }}" class="btn-primary lin-verificar">Verificar compatibilidad de cruza</a>
+    {% endif %}
+
+    <!-- Descendencia -->
+    <section class="lin-section lin-down">
+        <h4 class="lin-section-title">
+            <span>Descendencia</span>
+            <span class="lin-count">{{ sucesores|length }}</span>
+        </h4>
+        {% if sucesores %}
+        <div class="lin-nodes">
+            {% for suc in sucesores %}
+            <a class="lin-node lin-node-link" href="/linaje/?consultar={{ suc.id_bovino }}" data-bovino="{{ suc.id_bovino }}" style="--n: {{ forloop.counter0 }}">
+                <span class="lin-rel">Cría · {{ suc.sexo }}</span>
+                <strong>{{ suc.codigo_rfid }}</strong>
+                <small>{{ suc.raza.nombre_raza|default:"Angus" }} · Nac. {{ suc.fecha_nacimiento|date:"d/m/Y" }}</small>
+                <span class="lin-estado">{{ suc.estado_actual }}</span>
+                <span class="lin-go" aria-hidden="true">›</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="lin-empty">Sin crías registradas.</div>
+        {% endif %}
+    </section>
+</div>
+{% else %}
+<div class="lin-empty lin-empty-big">No se encontró el bovino solicitado.</div>
+{% endif %}

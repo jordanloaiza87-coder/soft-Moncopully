@@ -281,6 +281,7 @@ def rendimiento_genetico(request):
         "toros_metricas": toros_metricas,
         "pajuelas_metricas": pajuelas_metricas,
         "bovinos_metricas_json": json.dumps(bovinos_metricas),
+        "pajuelas_metricas_json": json.dumps(pajuelas_metricas),
     })
 
 
@@ -453,6 +454,14 @@ def linaje(request):
                 pk=bovino_seleccionado.pk
             ).distinct().select_related('raza', 'pajuela_semen')
 
+    # Petición parcial desde el panel lateral de linaje: solo se devuelve el árbol (carga rápida, sin recargar la página)
+    if request.GET.get("parcial") == "1":
+        return render(request, "gestor_biologica_monco/_linaje_panel.html", {
+            "bovino_seleccionado": bovino_seleccionado,
+            "antecesores": antecesores,
+            "sucesores": sucesores,
+        })
+
     return render(request, "gestor_biologica_monco/linaje.html", {
         "bovinos": bovinos,
         "bovino_seleccionado": bovino_seleccionado,
@@ -504,7 +513,12 @@ def verificar(request):
             mensaje_alerta = "Error al procesar la validación genética."
 
     toros_lista = Bovino.objects.filter(sexo='Macho').order_by('codigo_rfid')
-    pajuelas_lista = PajuelaSemen.objects.filter(stock__gt=0).order_by('lote_pajuela')
+    pajuelas_lista = PajuelaSemen.objects.filter(stock__gt=0).select_related('toro').order_by('lote_pajuela')
+    # Listado de vacas para el buscador de "Verificar Compatibilidad" (acceso directo desde el menú)
+    vacas_lista = [
+        {"id": v.id_bovino, "rfid": v.codigo_rfid, "raza": v.raza.nombre_raza if v.raza else "Sin raza", "estado": v.estado_actual}
+        for v in Bovino.objects.filter(sexo='Hembra', activo=True).select_related('raza').order_by('codigo_rfid')
+    ]
 
     return render(
         request,
@@ -513,6 +527,7 @@ def verificar(request):
             "bovino": bovino,
             "toros_lista": toros_lista,
             "pajuelas_lista": pajuelas_lista,
+            "vacas_lista_json": json.dumps(vacas_lista),
             "resultado_validacion": resultado_validacion,
             "mensaje_alerta": mensaje_alerta,
         },
@@ -831,7 +846,7 @@ def inseminacion(request):
         Inseminacion.objects.filter(pk=ins_id).update(activo=False)
         return redirect("/inseminacion/")
 
-    lista_inseminaciones = Inseminacion.objects.filter(activo=True).select_related('vaca', 'pajuela').order_by('-fecha_servicio')
+    lista_inseminaciones = Inseminacion.objects.filter(activo=True).select_related('vaca', 'pajuela').prefetch_related('diagnosticogestacion_set').order_by('-fecha_servicio')
     return render(request, "gestor_biologica_monco/inseminacion.html", {"inseminaciones": lista_inseminaciones})
 
 def pajuelas(request):
@@ -1287,7 +1302,7 @@ def nueva_inseminacion(request):
             error_msg = "Error al procesar el registro. Verifique los datos."
 
     # Se usa directamente la función importada desde models.py
-    vacas = vacas_disponibles().order_by('codigo_rfid')
+    vacas = vacas_disponibles().select_related('raza').order_by('codigo_rfid')
     pajuelas = PajuelaSemen.objects.filter(stock__gt=0).order_by('lote_pajuela')
     
     return render(request, "gestor_biologica_monco/nueva_inseminacion.html", {
@@ -1576,6 +1591,7 @@ def registro_prenez(request):
     # Incluye inseminaciones sin diagnóstico y aquellas con preñez activa aún sin parto registrado
     inseminaciones_pendientes = list(
         Inseminacion.objects.select_related('vaca', 'vaca__raza', 'pajuela')
+        .prefetch_related('diagnosticogestacion_set')
         .filter(
             Q(diagnosticogestacion__isnull=True)
             | Q(diagnosticogestacion__resultado='preñada', diagnosticogestacion__parto__isnull=True)
@@ -1746,10 +1762,11 @@ def nuevo_bovino(request):
             error_msg = "Error al guardar el registro en la base de datos. Verifique los campos."
 
     razas = Raza.objects.all()
-    vacas_registradas = Bovino.objects.filter(sexo='Hembra').select_related('raza').order_by('codigo_rfid')[:300] if linaje_seleccionado == 'si' else []
+    # Todas las vacas activas (antes solo 300): el formulario tiene buscador y escáner de arete
+    vacas_registradas = Bovino.objects.filter(sexo='Hembra', activo=True).select_related('raza').order_by('codigo_rfid') if linaje_seleccionado == 'si' else []
     madres = Madre.objects.all() if linaje_seleccionado == 'si' else []
     pajuelas = PajuelaSemen.objects.select_related('toro').all() if linaje_seleccionado == 'si' else []
-    toros_registrados = Bovino.objects.filter(sexo='Macho').select_related('raza').order_by('codigo_rfid') if linaje_seleccionado == 'si' else []
+    toros_registrados = Bovino.objects.filter(sexo='Macho', activo=True).select_related('raza').order_by('codigo_rfid') if linaje_seleccionado == 'si' else []
     pajuelas_externas = PajuelaSemen.objects.filter(toro__isnull=True) if linaje_seleccionado == 'si' else []
 
     return render(request, "gestor_biologica_monco/nuevo_bovino.html", {

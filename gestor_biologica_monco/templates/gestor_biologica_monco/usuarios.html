@@ -255,6 +255,24 @@
         .modal-header h3 { color: var(--primary); font-size: 1.15rem; }
     </style>
     {% include "gestor_biologica_monco/_parcela_estilos.html" %}
+    <style>
+        .usr-unlock { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; border: 1px solid var(--border-color); border-radius: 14px; padding: 10px 12px 10px 14px; margin-bottom: 18px; font-size: 0.86rem; color: var(--text-main); box-shadow: var(--shadow-soft); animation: fadeInUp 0.4s var(--ease-out) both; }
+        .usr-unlock-ico { width: 32px; height: 32px; border-radius: 9px; background: var(--meadow-soft); color: var(--primary); display: inline-flex; align-items: center; justify-content: center; }
+        .usr-unlock-ico svg { width: 16px; height: 16px; }
+        .usr-timer { flex: 1; min-width: 80px; height: 5px; border-radius: 99px; background: #eef2ef; overflow: hidden; }
+        .usr-timer span { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #86efac); border-radius: 99px; transform-origin: left; transition: transform 1s linear; }
+        .usr-mods { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+        .usr-mod { font-size: 0.68rem; font-weight: 800; padding: 3px 7px; border-radius: 6px; background: #f1f4f2; color: #b6c2ba; text-decoration: line-through; letter-spacing: 0.2px; }
+        .usr-mod.on { background: var(--meadow-soft); color: #15803d; text-decoration: none; }
+        .pending-card { background: #fff !important; border: 1px solid #fde68a !important; border-left: 4px solid #f59e0b !important; padding: 18px 20px !important; margin-bottom: 12px; }
+        .pending-rut { font-weight: 800; }
+        .pending-badge { background: var(--warning-soft) !important; color: #b45309 !important; border-radius: 999px !important; }
+        .perm-check-label { border-radius: 10px !important; transition: all 0.2s ease; cursor: pointer; }
+        .perm-check-label:has(input:checked) { background: var(--meadow-soft) !important; border-color: #86efac !important; color: var(--primary) !important; }
+        .perm-check-label input { accent-color: #16a34a; }
+        .modal-overlay.active .modal-card { animation: popIn 0.35s var(--ease-spring) both; }
+        .modal-card { border-radius: 18px !important; }
+    </style>
 </head>
 <body>
 
@@ -333,18 +351,21 @@
             </form>
         </div>
         {% else %}
-        <div style="display: flex; justify-content: space-between; align-items: center; background: #eef6f1; border: 1px solid #c5dccd; padding: 10px 18px; border-radius: 8px; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
-            <span style="font-size: 0.85rem; color: #1b432a; font-weight: 600;">
-                Panel desbloqueado temporalmente. Se bloqueará de forma automática al cambiar de módulo o tras 2 minutos de inactividad.
-            </span>
-            <a href="/usuarios/?lock=1" class="btn-action" style="background: #ffffff; font-weight: 700;">Bloquear Panel Ahora</a>
+        <div class="usr-unlock">
+            <span class="usr-unlock-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg></span>
+            <span>Panel desbloqueado · se bloquea solo tras <strong>2 min</strong> sin actividad</span>
+            <span class="usr-timer"><span id="usrTimerBar"></span></span>
+            <a href="/usuarios/?lock=1" class="mc-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Bloquear ahora
+            </a>
         </div>
 
         <!-- SECCIÓN 1: SOLICITUDES PENDIENTES DE PERMISOS -->
+        {% if usuarios_pendientes %}
         <div class="content-card">
-            <div class="page-title">
-                <h1>Solicitudes de Acceso Esperando Permisos ({{ usuarios_pendientes|length }})</h1>
-                <span style="font-size: 0.85rem; color: var(--text-muted);">Usuarios esperando asignación de rol y permisos</span>
+            <div class="mc-head">
+                <h1>Solicitudes pendientes <span class="mc-count" style="background:var(--warning-soft);border-color:#fde68a;color:#b45309;">{{ usuarios_pendientes|length }}</span></h1>
             </div>
 
             {% for u in usuarios_pendientes %}
@@ -406,74 +427,75 @@
                     <button type="submit" class="btn-action btn-action-danger">Deshabilitar</button>
                 </form>
             </div>
-            {% empty %}
-            <div style="padding: 18px; text-align: center; color: #687c6e; background: #f8fbf9; border-radius: 8px; border: 1px dashed #cfe0d4; font-size: 0.9rem;">
-                No hay usuarios pendientes en la sala de espera en este momento.
-            </div>
             {% endfor %}
         </div>
+        {% endif %}
 
-        <!-- SECCIÓN 2: USUARIOS CON PERMISOS ACTIVOS + BUSCADOR POR RUT -->
+        <!-- SECCIÓN 2: USUARIOS CON PERMISOS ACTIVOS -->
         <div class="content-card">
-            <div class="page-title">
-                <h2>Usuarios Registrados ({{ usuarios_aprobados|length }})</h2>
-                <form method="GET" action="/usuarios/" class="search-rut-bar" onsubmit="return false;">
-                    <input
-                        type="text"
-                        id="inputBuscarRut"
-                        name="rut"
-                        value="{{ busqueda_rut }}"
-                        class="search-rut-input"
-                        placeholder="Buscar por RUT (ej: 1.111.111-1)..."
-                        oninput="filtrarTablaPorRut(this)"
-                        autocomplete="off"
-                    >
-                    <button type="button" class="btn-action" onclick="limpiarBusquedaRut()">Ver Todos</button>
-                </form>
+            <div class="mc-head">
+                <h2>Usuarios registrados <span class="mc-count" id="usrCount">{{ usuarios_aprobados|length }} usuarios</span></h2>
+            </div>
+
+            <div class="mc-toolbar">
+                <div class="mc-search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input type="text" id="inputBuscarRut" value="{{ busqueda_rut }}" placeholder="Buscar por RUT, nombre o correo…" autocomplete="off">
+                </div>
+                <div class="mc-seg" id="usrSeg">
+                    <button type="button" class="active" data-valor="">Todos</button>
+                    <button type="button" data-valor="admin">Administradores</button>
+                    <button type="button" data-valor="veterinario">Veterinarios</button>
+                    <button type="button" data-valor="operario">Operarios</button>
+                </div>
             </div>
 
             <div class="table-container">
                 <table id="tablaUsuariosRegistrados">
                     <thead>
                         <tr>
-                            <th>RUT</th>
-                            <th>Nombre Completo</th>
-                            <th>Correo Gmail</th>
-                            <th>Rol Asignado</th>
-                            <th>Permisos de Módulos</th>
-                            <th>Acciones de Permisos</th>
+                            <th>Usuario</th>
+                            <th>Rol</th>
+                            <th>Módulos</th>
+                            <th style="text-align:right;">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    {% spaceless %}<tbody>
                         {% for u in usuarios_aprobados %}
-                        <tr class="fila-usuario-registrado" data-rut="{{ u.rut }}">
-                            <td><strong>{{ u.rut }}</strong></td>
-                            <td>{{ u.nombre_completo }}</td>
-                            <td>{{ u.email|default:"-" }}</td>
+                        <tr class="fila-usuario-registrado" data-rut="{{ u.rut }}" data-cat="{{ u.rol }}"
+                            data-texto="{{ u.rut|upper }} {{ u.rut|cut:'.'|cut:'-'|upper }} {{ u.nombre_completo|upper }} {{ u.email|default:''|upper }}">
+                            <td>
+                                <span class="mc-cell-id">
+                                    <span class="mc-avatar {% if u.rol == 'admin' %}{% elif u.rol == 'veterinario' %}blue{% else %}amber{% endif %}">{{ u.nombre_completo|slice:":1"|upper }}</span>
+                                    <span><strong>{{ u.nombre_completo }}</strong><small>{{ u.rut }}{% if u.email %} · {{ u.email }}{% endif %}</small></span>
+                                </span>
+                            </td>
                             <td>
                                 {% if u.rol == 'admin' %}
-                                    <span class="badge badge-admin">Administrador</span>
+                                    <span class="mc-pill ok">Administrador</span>
                                 {% elif u.rol == 'veterinario' %}
-                                    <span class="badge badge-vet">Veterinario</span>
+                                    <span class="mc-pill info">Veterinario</span>
                                 {% else %}
-                                    <span class="badge badge-op">Operario de Terreno</span>
+                                    <span class="mc-pill wait">Operario</span>
                                 {% endif %}
                             </td>
                             <td>
                                 {% if u.rol == 'admin' %}
-                                    <span class="perm-pill">Acceso Total Administrador</span>
+                                    <span class="usr-mods"><span class="usr-mod on" title="Acceso total">Total</span></span>
                                 {% else %}
-                                    {% if u.acceso_rendimiento %}<span class="perm-pill">Ficha y Rendimiento</span>{% endif %}
-                                    {% if u.acceso_bovinos %}<span class="perm-pill">Registrar Bovinos</span>{% endif %}
-                                    {% if u.acceso_informes %}<span class="perm-pill">Informes / RFID</span>{% endif %}
-                                    {% if u.acceso_inseminacion %}<span class="perm-pill">Inseminación / Preñez</span>{% endif %}
-                                    {% if u.acceso_linaje %}<span class="perm-pill">Linaje Sanguíneo</span>{% endif %}
-                                    {% if u.acceso_pajuelas %}<span class="perm-pill">Mantenedor Pajuelas</span>{% endif %}
+                                    <span class="usr-mods">
+                                        <span class="usr-mod {% if u.acceso_rendimiento %}on{% endif %}" title="Ficha y Rendimiento">Ren</span>
+                                        <span class="usr-mod {% if u.acceso_bovinos %}on{% endif %}" title="Registrar Bovinos">Bov</span>
+                                        <span class="usr-mod {% if u.acceso_informes %}on{% endif %}" title="Informes / RFID">Inf</span>
+                                        <span class="usr-mod {% if u.acceso_inseminacion %}on{% endif %}" title="Inseminación / Preñez">Ins</span>
+                                        <span class="usr-mod {% if u.acceso_linaje %}on{% endif %}" title="Linaje Sanguíneo">Lin</span>
+                                        <span class="usr-mod {% if u.acceso_pajuelas %}on{% endif %}" title="Pajuelas">Paj</span>
+                                    </span>
                                 {% endif %}
                             </td>
                             <td>
-                                <div class="row-actions">
-                                    <button type="button" class="btn-action" onclick="abrirModalPermisos(
+                                <div class="mc-actions-cell">
+                                    <button type="button" class="mc-icon-btn" title="Modificar rol y permisos" aria-label="Modificar rol y permisos" onclick="abrirModalPermisos(
                                         '{{ u.id_usuario }}',
                                         '{{ u.rut|escapejs }}',
                                         '{{ u.nombre_completo|escapejs }}',
@@ -485,34 +507,36 @@
                                         {{ u.acceso_inseminacion|yesno:'true,false' }},
                                         {{ u.acceso_linaje|yesno:'true,false' }},
                                         {{ u.acceso_pajuelas|yesno:'true,false' }}
-                                    )">Modificar Rol / Permisos</button>
-
+                                    )">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                    </button>
                                     <form method="POST" action="/usuarios/" style="display:inline;" onsubmit="return confirm('¿Enviar a {{ u.rut }} de vuelta a la pantalla de espera de permisos?');">
                                         {% csrf_token %}
                                         <input type="hidden" name="accion" value="poner_en_espera">
                                         <input type="hidden" name="usuario_id" value="{{ u.id_usuario }}">
-                                        <button type="submit" class="btn-action btn-action-warn">Poner en Espera</button>
+                                        <button type="submit" class="mc-icon-btn warn" title="Poner en espera" aria-label="Poner en espera">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6"/><path d="M14 9v6"/></svg>
+                                        </button>
                                     </form>
-
                                     <form method="POST" action="/usuarios/" style="display:inline;" onsubmit="return confirm('¿Está seguro de deshabilitar el acceso del RUT {{ u.rut }}? (Su registro permanecerá en la base de datos)');">
                                         {% csrf_token %}
                                         <input type="hidden" name="accion" value="deshabilitar_usuario">
                                         <input type="hidden" name="usuario_id" value="{{ u.id_usuario }}">
-                                        <button type="submit" class="btn-action btn-action-danger">Deshabilitar</button>
+                                        <button type="submit" class="mc-icon-btn danger" title="Deshabilitar acceso" aria-label="Deshabilitar acceso">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>
+                                        </button>
                                     </form>
                                 </div>
                             </td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="6" style="text-align: center; padding: 24px; color: var(--text-muted);">No hay usuarios con permisos activos.</td>
+                            <td colspan="4" style="text-align: center; padding: 24px; color: var(--text-muted);">No hay usuarios con permisos activos.</td>
                         </tr>
                         {% endfor %}
-                        <tr id="filaSinResultadosRut" style="display: none;">
-                            <td colspan="6" style="text-align: center; padding: 22px; color: var(--text-muted);">No se encontraron usuarios registrados con ese RUT.</td>
-                        </tr>
-                    </tbody>
+                    </tbody>{% endspaceless %}
                 </table>
+                <div class="mc-empty-filter" id="usrVacio" hidden>Ningún usuario coincide con la búsqueda.</div>
             </div>
         </div>
         {% endif %}
@@ -662,11 +686,36 @@
         }
 
         {% if not panel_bloqueado %}
+        // Filtro instantáneo de usuarios (RUT con o sin puntos, nombre, correo) y por rol
+        (function() {
+            const input = document.getElementById('inputBuscarRut');
+            // Permite buscar el RUT sin puntos ni guion
+            input.addEventListener('input', function() {
+                document.querySelectorAll('.item-usuario-buscable').forEach(function(card) {
+                    const q = (input.value || '').replace(/[^0-9kK]/g, '').toUpperCase();
+                    const rut = (card.getAttribute('data-rut') || '').replace(/[^0-9kK]/g, '').toUpperCase();
+                    card.style.display = (!q || rut.indexOf(q) !== -1 || card.textContent.toUpperCase().indexOf(input.value.trim().toUpperCase()) !== -1) ? '' : 'none';
+                });
+            });
+            moncoFiltro({
+                tabla: '#tablaUsuariosRegistrados', input: input, seg: '#usrSeg',
+                contador: '#usrCount', vacio: '#usrVacio', sufijo: ['usuario', 'usuarios']
+            });
+        })();
+
         // Bloqueo automático por inactividad (2 minutos sin actividad en Roles y Permisos)
         (function() {
             let timerInactividad;
+            let restante = 120;
+            const barra = document.getElementById('usrTimerBar');
+            setInterval(function() {
+                restante = Math.max(0, restante - 1);
+                if (barra) barra.style.transform = 'scaleX(' + (restante / 120) + ')';
+            }, 1000);
             function reiniciarTimer() {
                 clearTimeout(timerInactividad);
+                restante = 120;
+                if (barra) barra.style.transform = 'scaleX(1)';
                 timerInactividad = setTimeout(function() {
                     window.location.href = '/usuarios/?lock=1';
                 }, 120000);

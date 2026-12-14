@@ -6,3 +6,8 @@ __pycache__/
 db.sqlite3
 *.sqlite3
 *.sqlite3-journal
+
+# Servidor permanente
+logs/
+staticfiles/
+run_*.txt

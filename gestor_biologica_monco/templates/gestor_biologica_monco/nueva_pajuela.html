@@ -203,8 +203,8 @@
 
         <div class="content-wrapper">
             <div class="page-title">
-                <a href="/pajuelas/" class="back-icon">&larr; Volver al Inventario</a>
-                <h1>Ingresar Nuevo Lote de Pajuelas</h1>
+                <a href="/pajuelas/" class="back-icon">&larr;</a>
+                <h1>Nuevo lote de pajuelas</h1>
             </div>
 
             <div class="content-card">
@@ -218,26 +218,26 @@
                     {% csrf_token %}
                     <input type="hidden" name="tipo_origen" id="tipoOrigenInput" value="{{ tipo_seleccionado|default:'toro_local' }}">
 
-                    <div class="section-subtitle">1. Seleccione la Procedencia del Lote</div>
+                    <div class="section-subtitle">1. Procedencia</div>
                     <div class="origin-selector">
                         <div class="origin-option {% if tipo_seleccionado != 'importado' %}active{% endif %}" id="cardToroLocal" onclick="seleccionarOrigen('toro_local')">
                             <span class="origin-tag">Producción Propia</span>
-                            <h3>Extracción de Toro Registrado</h3>
+                            <h3>Toro de la parcela</h3>
                             <p>Registrar extracción de pajuelas de semen a partir de un reproductor macho perteneciente a la parcela.</p>
                         </div>
 
                         <div class="origin-option {% if tipo_seleccionado == 'importado' %}active{% endif %}" id="cardImportado" onclick="seleccionarOrigen('importado')">
                             <span class="origin-tag">Catálogo Internacional / Externo</span>
-                            <h3>Recepción de Lote Importado</h3>
+                            <h3>Lote importado</h3>
                             <p>Registrar un lote recibido desde el extranjero (ej. Estados Unidos, Canadá) o centro genético externo.</p>
                         </div>
                     </div>
 
                     <!-- BLOQUE A: TORO LOCAL REGISTRADO -->
                     <div id="bloqueToroLocal" style="{% if tipo_seleccionado == 'importado' %}display: none;{% endif %}">
-                        <div class="section-subtitle">2. Datos del Reproductor Local</div>
+                        <div class="section-subtitle">2. Reproductor</div>
                         <div class="form-group">
-                            <label>Seleccione Toro Registrado en la Parcela</label>
+                            <label>Toro</label>
                             <select name="toro_id" id="selectToroLocal" class="form-control">
                                 <option value="">-- Seleccione Toro (Macho) --</option>
                                 {% for toro in toros_locales %}
@@ -254,10 +254,10 @@
 
                     <!-- BLOQUE B: LOTE IMPORTADO / EXTERNO -->
                     <div id="bloqueImportado" style="{% if tipo_seleccionado != 'importado' %}display: none;{% endif %}">
-                        <div class="section-subtitle">2. Datos del Lote Importado / Externo</div>
+                        <div class="section-subtitle">2. Origen del lote</div>
                         <div class="form-grid">
                             <div class="form-group">
-                                <label>País / Centro de Procedencia</label>
+                                <label>País / centro genético</label>
                                 <select name="pais_origen" id="selectPaisOrigen" class="form-control">
                                     <option value="USA">Estados Unidos (USA)</option>
                                     <option value="CAN">Canadá (CAN)</option>
@@ -271,17 +271,17 @@
                             </div>
 
                             <div class="form-group">
-                                <label>Identificador del Toro Donante (Opcional)</label>
+                                <label>Toro donante (opcional)</label>
                                 <input type="text" name="codigo_toro_externo" class="form-control" placeholder="Ej. ANGUS-ELITE-904">
                                 <span class="help-note">Si lo deja en blanco, se asignará un código automático con el prefijo del país.</span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="section-subtitle">3. Especificaciones del Lote e Inventario</div>
+                    <div class="section-subtitle">3. Lote</div>
                     <div class="form-grid">
                         <div class="form-group">
-                            <label>Código de Lote (Opcional)</label>
+                            <label>Código de lote (opcional)</label>
                             <input type="text" name="lote_pajuela" class="form-control" placeholder="Autogenerar si se deja vacío">
                             <span class="help-note">Puede ingresar el número de serie del termo/lote o dejarlo automático.</span>
                         </div>
@@ -293,19 +293,19 @@
                     </div>
 
                     <div class="form-group">
-                        <label>Cantidad de Pajuelas (Unidades / Dosis)</label>
+                        <label>Cantidad de dosis</label>
                         <input type="number" name="stock" id="inputStock" class="form-control" min="1" value="10" required>
                         <div class="quick-stock-btns">
-                            <button type="button" class="btn-chip" onclick="fijarStock(1)">1 Dosis (Extracción Individual)</button>
-                            <button type="button" class="btn-chip" onclick="fijarStock(5)">5 Unidades</button>
-                            <button type="button" class="btn-chip" onclick="fijarStock(10)">10 Unidades</button>
-                            <button type="button" class="btn-chip" onclick="fijarStock(25)">25 Unidades</button>
-                            <button type="button" class="btn-chip" onclick="fijarStock(50)">50 Unidades (Termo Estándar)</button>
-                            <button type="button" class="btn-chip" onclick="fijarStock(100)">100 Unidades</button>
+                            <button type="button" class="btn-chip" onclick="fijarStock(1)">1</button>
+                            <button type="button" class="btn-chip" onclick="fijarStock(5)">5</button>
+                            <button type="button" class="btn-chip" onclick="fijarStock(10)">10</button>
+                            <button type="button" class="btn-chip" onclick="fijarStock(25)">25</button>
+                            <button type="button" class="btn-chip" onclick="fijarStock(50)">50 · termo</button>
+                            <button type="button" class="btn-chip" onclick="fijarStock(100)">100</button>
                         </div>
                     </div>
 
-                    <button type="submit" class="btn-submit">Registrar Lote en el Inventario</button>
+                    <button type="submit" class="btn-submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M20 6 9 17l-5-5"/></svg> Registrar lote</button>
                 </form>
             </div>
         </div>

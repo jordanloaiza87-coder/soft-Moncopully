@@ -1,3 +1,5 @@
+import time
+
 from django.contrib.auth.hashers import check_password, is_password_usable, make_password
 from django.shortcuts import redirect
 from .models import Usuario
@@ -77,12 +79,34 @@ def verificar_password_usuario(usuario, raw_password):
 
 
 RUTS_ADMIN_PROTEGIDOS = ("1111111-1", "22127234-K")
+
+
+def _clave_admin_inicial():
+    """
+    Clave de las cuentas admin creadas automáticamente.
+    Se toma de ADMIN_PASSWORD_INICIAL; en local sin esa variable se usa "admin123" (demo).
+    En la nube (Render) sin la variable la cuenta queda sin clave utilizable: hay que
+    definirla con  python manage.py cambiar_clave <RUT>.
+    """
+    import os
+    clave = os.environ.get("ADMIN_PASSWORD_INICIAL")
+    if clave:
+        return make_password(clave)
+    if os.environ.get("RENDER"):
+        return make_password(None)  # clave inutilizable
+    return make_password("admin123")
 _DB_VERIFICADA_PROCESO = False
+_ULTIMA_VERIFICACION_USUARIOS = 0.0
 
 
 def asegurar_usuarios_iniciales():
     """Garantiza que las migraciones, los datos base y las cuentas de Administrador estén siempre creadas y aprobadas."""
-    global _DB_VERIFICADA_PROCESO
+    global _DB_VERIFICADA_PROCESO, _ULTIMA_VERIFICACION_USUARIOS
+    # Se ejecuta en cada petición (middleware + contexto): basta con revisar las cuentas una vez por minuto
+    ahora = time.monotonic()
+    if _DB_VERIFICADA_PROCESO and ahora - _ULTIMA_VERIFICACION_USUARIOS < 60:
+        return
+    _ULTIMA_VERIFICACION_USUARIOS = ahora
     try:
         if not _DB_VERIFICADA_PROCESO:
             _DB_VERIFICADA_PROCESO = True
@@ -111,7 +135,7 @@ def asegurar_usuarios_iniciales():
                     rut=rut_vis,
                     nombre_completo=nombre_adm,
                     email=email_adm,
-                    password=make_password("admin123"),
+                    password=_clave_admin_inicial(),
                     rol="admin",
                     aprobado_por_admin=True,
                     acceso_rendimiento=True,

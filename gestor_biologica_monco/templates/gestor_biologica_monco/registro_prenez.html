@@ -203,12 +203,16 @@
         {% include "gestor_biologica_monco/_parcela_decoracion.html" %}
 
         <div class="content-wrapper">
-            <div class="page-title">
-                <h1>Registro de Diagnóstico de Preñez</h1>
-                <a href="/inseminacion/" class="btn-quick">&larr; Volver a Inseminaciones</a>
-            </div>
-
             <div class="content-card">
+                <div class="mc-head">
+                    <h1>Diagnóstico de preñez <span class="mc-count" style="background:var(--warning-soft);border-color:#fde68a;color:#b45309;">{{ inseminaciones_pendientes|length }} pendientes</span></h1>
+                    <div class="mc-actions">
+                        <a href="/inseminacion/" class="mc-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+                            Inseminaciones
+                        </a>
+                    </div>
+                </div>
                 {% if error %}
                 <div class="alert-danger">{{ error }}</div>
                 {% endif %}
@@ -220,10 +224,10 @@
                 <!-- SELECTOR DE MODO: INDIVIDUAL VS DIAGNÓSTICO MASIVO POR ESCANEO RFID -->
                 <div class="mode-tabs">
                     <button type="button" id="btnTabIndividual" class="mode-tab-btn {% if modo_actual != 'masivo' %}active{% endif %}" onclick="cambiarModoDiagnostico('individual')">
-                        Diagnóstico Individual (1 Vaca)
+                        Individual
                     </button>
                     <button type="button" id="btnTabMasivo" class="mode-tab-btn {% if modo_actual == 'masivo' %}active{% endif %}" onclick="cambiarModoDiagnostico('masivo')">
-                        Diagnóstico / Inyección Masiva por Escaneo RFID ({{ inseminaciones_pendientes|length }} pendientes)
+                        Masivo por escaneo RFID
                     </button>
                 </div>
 
@@ -234,17 +238,16 @@
                         <input type="hidden" name="modo_diagnostico" value="individual">
                         
                         <div class="form-group">
-                            <label>Buscar o Escanear Vaca por RFID (Filtra el selector inferior)</label>
-                            <input type="text" id="inputFiltroRfidInd" class="form-control" placeholder="Escanee o escriba el código RFID de la vaca..." oninput="filtrarSelectorIndividual(this.value)">
-                        </div>
-
-                        <div class="form-group">
-                            <label>Seleccione Inseminación / Gestación</label>
+                            <label>Vaca</label>
+                            <div class="mc-search" style="margin-bottom:8px;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                                <input type="text" id="inputFiltroRfidInd" placeholder="Escanee o escriba el RFID de la vaca…" oninput="filtrarSelectorIndividual(this.value)" autocomplete="off">
+                            </div>
                             <select name="inseminacion_id" id="selectInseminacionIndividual" class="form-control" required>
                                 <option value="">-- Seleccione un registro --</option>
                                 {% for ins in inseminaciones_pendientes %}
-                                    {% with diag=ins.diagnosticogestacion_set.first %}
-                                    <option value="{{ ins.id_inseminacion }}" data-rfid="{{ ins.vaca.codigo_rfid|upper }}">
+                                    {% with diag=ins.diagnosticogestacion_set.all.0 %}
+                                    <option value="{{ ins.id_inseminacion }}" data-rfid="{{ ins.vaca.codigo_rfid|upper }}" data-codigo="{{ ins.vaca.codigo_rfid }}" data-avatar="♀" data-meta="Servicio {{ ins.fecha_servicio|date:'d/m/Y' }} · {% if diag %}preñada en curso{% else %}pendiente{% endif %} · #{{ ins.id_inseminacion }}">
                                         Registro #{{ ins.id_inseminacion }} - Vaca: {{ ins.vaca.codigo_rfid }} (Servicio: {{ ins.fecha_servicio|date:"d/m/Y" }}{% if diag %} | Preñada en curso{% else %} | Diagnóstico pendiente{% endif %})
                                     </option>
                                     {% endwith %}
@@ -255,26 +258,29 @@
                         </div>
 
                         <div class="form-group">
-                            <label>Resultado del Diagnóstico / Parto</label>
-                            <select name="resultado" class="form-control" required>
-                                <option value="">-- Seleccione el resultado --</option>
-                                <option value="preñada">Preñada (Positivo)</option>
-                                <option value="vacia">Vacía (Negativo)</option>
-                                <option value="mortinato">Ternero Murió en el Parto (Mortinato)</option>
-                            </select>
+                            <label>Resultado</label>
+                            <div class="mc-choices">
+                                <label><input type="radio" name="resultado" value="preñada" required><span class="mc-choice"><span class="ico">✓</span><span>Preñada<small>Positivo</small></span></span></label>
+                                <label><input type="radio" name="resultado" value="vacia" class="warn"><span class="mc-choice"><span class="ico">○</span><span>Vacía<small>Negativo</small></span></span></label>
+                                <label><input type="radio" name="resultado" value="mortinato" class="bad"><span class="mc-choice"><span class="ico">✕</span><span>Mortinato<small>Murió en el parto</small></span></span></label>
+                            </div>
                         </div>
 
-                        <div class="form-group">
-                            <label>Semanas de Gestación (Opcional)</label>
-                            <input type="number" name="semanas" class="form-control" min="0" value="8">
+                        <div class="prenez-row">
+                            <div class="form-group">
+                                <label>Semanas de gestación</label>
+                                <input type="number" name="semanas" class="form-control" min="0" value="8">
+                            </div>
+                            <div class="form-group">
+                                <label>Fecha</label>
+                                <input type="date" name="fecha_diagnostico" class="form-control" value="{{ fecha_hoy }}" required>
+                            </div>
                         </div>
 
-                        <div class="form-group">
-                            <label>Fecha de Diagnóstico / Suceso</label>
-                            <input type="date" name="fecha_diagnostico" class="form-control" value="{{ fecha_hoy }}" required>
-                        </div>
-
-                        <button type="submit" class="btn-submit">Guardar Diagnóstico Individual</button>
+                        <button type="submit" class="btn-submit">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M20 6 9 17l-5-5"/></svg>
+                            Guardar diagnóstico
+                        </button>
                     </form>
                 </div>
 
@@ -307,7 +313,7 @@
                         <!-- ESCÁNER RFID EN VIVO PARA DIAGNÓSTICO MASIVO -->
                         <div class="scanner-box">
                             <label for="inputScannerDiagRfid" style="display:block; font-size:0.9rem; font-weight:800; color:var(--primary); margin-bottom:8px;">
-                                Conectar Lector / Escanear RFID de Vacas Inseminadas (Escanee y presione Enter):
+                                Escanee el RFID y presione Enter
                             </label>
                             <div class="scanner-row">
                                 <input
@@ -323,11 +329,11 @@
                             </div>
 
                             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center;">
-                                <span style="font-size:0.8rem; font-weight:700; color:#3d5645;">Escaneo masivo rápido de vacas con servicio pendiente:</span>
-                                <button type="button" class="btn-quick" onclick="cargarPendientesMasivo(5)">+ Escanear 5 Vacas</button>
-                                <button type="button" class="btn-quick" onclick="cargarPendientesMasivo(15)">+ Escanear 15 Vacas</button>
-                                <button type="button" class="btn-quick" onclick="cargarPendientesMasivo(30)">+ Escanear 30 Vacas</button>
-                                <button type="button" class="btn-danger-outline" onclick="vaciarColaDiagnostico()" style="margin-left:auto;">Vaciar Lista</button>
+                                <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted);">Carga rápida:</span>
+                                <button type="button" class="btn-quick" onclick="cargarPendientesMasivo(5)">+5 vacas</button>
+                                <button type="button" class="btn-quick" onclick="cargarPendientesMasivo(15)">+15</button>
+                                <button type="button" class="btn-quick" onclick="cargarPendientesMasivo(30)">+30</button>
+                                <button type="button" class="btn-danger-outline" onclick="vaciarColaDiagnostico()" style="margin-left:auto;">Vaciar lista</button>
                             </div>
                             <div id="msgFeedbackDiagScanner" style="margin-top:8px; font-size:0.83rem; font-weight:700; color:#1b5e20; min-height:18px;"></div>
                         </div>
@@ -344,18 +350,18 @@
                                         <th>Acción</th>
                                     </tr>
                                 </thead>
-                                <tbody id="tbodyColaDiagnostico">
+                                {% spaceless %}<tbody id="tbodyColaDiagnostico">
                                     <tr>
                                         <td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">
                                             Escanee el código RFID de las vacas inseminadas arriba o use los botones de escaneo masivo rápido.
                                         </td>
                                     </tr>
-                                </tbody>
+                                </tbody>{% endspaceless %}
                             </table>
                         </div>
 
                         <button type="submit" class="btn-submit">
-                            Guardar Todos los Diagnósticos Escaneados Ahora (<span id="lblTotalColaDiag">0</span> vacas)
+                            Guardar diagnósticos (<span id="lblTotalColaDiag">0</span> vacas)
                         </button>
                     </form>
                 </div>
@@ -582,6 +588,34 @@
             document.getElementById('inputDiagnosticosMasivosJson').value = JSON.stringify(colaDiagnostico);
             return true;
         }
+    </script>
+    <script>
+        // Lee el aviso que deja la página tras agregar una vaca (verde = ok, rojo = error)
+        function moncoLeerAviso(id) {
+            const el = document.getElementById(id);
+            const txt = el ? el.textContent.trim() : '';
+            const rojo = el && /c62828|198,\s*40,\s*40/i.test(el.style.color);
+            return { ok: !rojo, msg: txt || 'Agregada' };
+        }
+        (function() {
+            // Individual: el filtro y la lista larga pasan a ser un solo buscador con escáner
+            const filtro = document.getElementById('inputFiltroRfidInd');
+            if (filtro) { const caja = filtro.closest('.mc-search'); if (caja) caja.style.display = 'none'; }
+            window.moncoBuscador(document.getElementById('selectInseminacionIndividual'), {
+                placeholder: 'RFID de la vaca…', escanear: true, avatar: '♀', tituloEscaner: 'Escanear arete de la vaca',
+                vacio: 'Esa vaca no tiene una inseminación pendiente de diagnóstico.'
+            });
+            // Masivo: escanear aretes uno tras otro con la cámara
+            const input = document.getElementById('inputScannerDiagRfid');
+            window.moncoBotonEscanear(input, {
+                texto: 'Cámara', continuo: true,
+                despuesDe: input.parentNode.querySelector('.btn-primary'),
+                titulo: 'Escanear vacas a diagnosticar',
+                subtitulo: 'Cada vaca reconocida se agrega a la tabla',
+                items: function() { return CATALOGO_PENDIENTES.map(function(v) { return { codigo: v.rfid, titulo: v.rfid, meta: 'Lote ' + (v.lote_pajuela || '') + ' · Serv. ' + (v.fecha_servicio || ''), avatar: '♀' }; }); },
+                alElegir: function(it) { input.value = it.codigo; escanearVacaDiagnostico(); return moncoLeerAviso('msgFeedbackDiagScanner'); }
+            });
+        })();
     </script>
 </body>
 </html>

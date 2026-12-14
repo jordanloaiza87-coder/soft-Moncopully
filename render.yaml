@@ -1,0 +1,19 @@
+# Configuración de Render (Blueprint). Render lee este archivo al conectar el repositorio.
+services:
+  - type: web
+    name: moncopulli
+    runtime: python
+    plan: free            # cambiar a "starter" para que nunca se duerma
+    region: oregon
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn config.wsgi:application --workers 2 --timeout 120"
+    healthCheckPath: /login/
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: DATABASE_URL
+        sync: false       # Render la pide al crear el servicio: pegue el enlace de Neon
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"

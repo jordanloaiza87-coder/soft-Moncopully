@@ -136,8 +136,9 @@
 
         <div class="content-wrapper">
             <div class="page-title">
-                <a href="/inicio/" class="back-icon">&larr; Volver</a>
-                <h1>Completar Registro de Bovino</h1>
+                <a href="/inicio/" class="back-icon">&larr;</a>
+                <h1>Registrar {% if sexo == 'Macho' %}toro{% else %}vaca{% endif %}</h1>
+                <span class="nb-sexo {% if sexo == 'Macho' %}macho{% endif %}">{% if sexo == 'Macho' %}♂ Macho{% else %}♀ Hembra{% endif %}</span>
             </div>
 
             <div class="content-card">
@@ -151,42 +152,31 @@
                     {% csrf_token %}
                     <input type="hidden" name="modo_ingreso" id="inputModoIngreso" value="{{ modo|default:'individual' }}">
 
-                    <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
-                        <button type="button" id="btnModoIndividual" onclick="cambiarModoIngreso('individual')" style="padding: 10px 18px; border-radius: 7px; border: 1.5px solid var(--primary); font-weight: 700; cursor: pointer; background: {% if modo != 'masivo' %}var(--primary){% else %}#ffffff{% endif %}; color: {% if modo != 'masivo' %}#ffffff{% else %}var(--primary){% endif %};">
-                            Registro Individual (1 Bovino)
-                        </button>
-                        <button type="button" id="btnModoMasivo" onclick="cambiarModoIngreso('masivo')" style="padding: 10px 18px; border-radius: 7px; border: 1.5px solid var(--primary); font-weight: 700; cursor: pointer; background: {% if modo == 'masivo' %}var(--primary){% else %}#ffffff{% endif %}; color: {% if modo == 'masivo' %}#ffffff{% else %}var(--primary){% endif %};">
-                            Ingreso Masivo por Escaneo RFID (Múltiples Vacas / Toros)
-                        </button>
+                    <div class="mc-seg nb-modos" role="group" aria-label="Modalidad de ingreso">
+                        <button type="button" id="btnModoIndividual" class="{% if modo != 'masivo' %}active{% endif %}" onclick="cambiarModoIngreso('individual')">Uno a uno</button>
+                        <button type="button" id="btnModoMasivo" class="{% if modo == 'masivo' %}active{% endif %}" onclick="cambiarModoIngreso('masivo')">Varios a la vez</button>
                     </div>
 
                     <!-- BLOQUE DE ESCANEO RFID MASIVO -->
-                    <div id="bloqueEscaneoMasivo" style="display: {% if modo == 'masivo' %}block{% else %}none{% endif %}; background: #eef6f1; border: 2px dashed #8ab89a; border-radius: 10px; padding: 18px 20px; margin-bottom: 22px;">
-                        <div style="font-size: 0.95rem; font-weight: 800; color: var(--primary); margin-bottom: 8px;">
-                            Escáner / Carga Masiva de Códigos RFID (Escanee con lector RFID o agregue en lote)
+                    <div id="bloqueEscaneoMasivo" class="scanner-box nb-masivo" style="display: {% if modo == 'masivo' %}block{% else %}none{% endif %};">
+                        <label for="inputScannerNuevoRfid" class="nb-masivo-titulo">Códigos de los animales nuevos</label>
+                        <div class="nb-masivo-fila">
+                            <input type="text" id="inputScannerNuevoRfid" class="form-control" placeholder="Escriba o escanee un código y presione Enter" autocomplete="off">
+                            <button type="button" class="btn-primary" onclick="agregarRfidEscaneadoNuevo()">+ Agregar</button>
                         </div>
-                        <div style="display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;">
-                            <input type="text" id="inputScannerNuevoRfid" class="form-control" style="flex: 1; min-width: 240px; border: 2px solid var(--primary);" placeholder="Escanee etiqueta RFID aquí y presione Enter (ej. MONCO-LOTE-001)...">
-                            <button type="button" onclick="agregarRfidEscaneadoNuevo()" style="background: var(--primary); color: #fff; border: none; padding: 10px 18px; border-radius: 6px; font-weight: 700; cursor: pointer;">+ Agregar RFID</button>
-                            <button type="button" onclick="generarRfidsAutomaticos(5)" style="background: #fff; color: var(--primary); border: 1.5px solid #b5ccb9; padding: 10px 14px; border-radius: 6px; font-weight: 700; cursor: pointer;">+ Generar 5 RFID</button>
-                            <button type="button" onclick="generarRfidsAutomaticos(15)" style="background: #fff; color: var(--primary); border: 1.5px solid #b5ccb9; padding: 10px 14px; border-radius: 6px; font-weight: 700; cursor: pointer;">+ Generar 15 RFID</button>
+                        <div class="nb-masivo-rapido">
+                            <span>Generar de prueba:</span>
+                            <button type="button" class="btn-quick" onclick="generarRfidsAutomaticos(5)">+5</button>
+                            <button type="button" class="btn-quick" onclick="generarRfidsAutomaticos(15)">+15</button>
+                            <span class="nb-masivo-total" id="nbTotalMasivo">0 códigos</span>
                         </div>
-                        <label style="display: block; font-size: 0.82rem; font-weight: 700; color: #355240; margin-bottom: 5px;">
-                            Lista de Códigos RFID que se registrarán (uno por línea o separados por coma):
-                        </label>
-                        <textarea name="rfids_masivos" id="textareaRfidsMasivos" rows="4" class="form-control" placeholder="MONCO-VACA-2001&#10;MONCO-VACA-2002&#10;MONCO-VACA-2003"></textarea>
+                        <textarea name="rfids_masivos" id="textareaRfidsMasivos" rows="4" class="form-control" placeholder="Un código por línea"></textarea>
                     </div>
                     
-                    <div class="section-title">Datos Generales</div>
+                    <div class="section-title">Datos generales</div>
+                    <!-- El sexo ya se eligió en el Panel General: no se vuelve a preguntar -->
+                    <input type="hidden" name="sexo" value="{% if sexo == 'Macho' %}Macho{% else %}Hembra{% endif %}">
                     <div class="form-grid">
-                        <div class="form-group">
-                            <label>Clasificación (Sexo)</label>
-                            <select name="sexo" class="form-control" required>
-                                <option value="Hembra" {% if sexo == 'Hembra' %}selected{% endif %}>Hembra (Vaca)</option>
-                                <option value="Macho" {% if sexo == 'Macho' %}selected{% endif %}>Macho (Toro)</option>
-                            </select>
-                        </div>
-                        
                         <div class="form-group">
                             <label>Raza</label>
                             <select name="raza_id" class="form-control" required>
@@ -198,40 +188,46 @@
                         </div>
 
                         <div class="form-group">
-                            <label>Fecha de Nacimiento</label>
+                            <label>Nacimiento</label>
                             <input type="date" name="fecha_nacimiento" class="form-control" value="{{ fecha_hoy }}" required>
                         </div>
 
                         <div class="form-group">
-                            <label>Estado Actual</label>
-                            <input type="text" name="estado_actual" class="form-control" value="Reproductora" placeholder="Ej. Reproductora, Activo, Vaquilla" required>
+                            <label>Estado</label>
+                            <input type="text" name="estado_actual" id="inputEstado" class="form-control" value="{% if sexo == 'Macho' %}Activo{% else %}Reproductora{% endif %}" list="estadosSugeridos" placeholder="Ej. Reproductora, Activo, Vaquilla" required>
+                            <datalist id="estadosSugeridos">
+                                <option value="Reproductora"><option value="Vaquilla"><option value="Ternera"><option value="En Ordeña"><option value="Preñada"><option value="Activo"><option value="Torete"><option value="Ternero">
+                            </datalist>
+                            <div class="nb-chips" data-para="inputEstado">
+                                {% if sexo == 'Macho' %}<button type="button">Activo</button><button type="button">Torete</button><button type="button">Ternero</button>{% else %}<button type="button">Reproductora</button><button type="button">Vaquilla</button><button type="button">Ternera</button>{% endif %}
+                            </div>
                         </div>
                     </div>
 
                     {% if linaje == 'si' %}
-                    <div class="section-title" style="margin-top: 20px;">Trazabilidad y Linaje Sanguíneo</div>
+                    <div class="section-title" style="margin-top: 20px;">Linaje</div>
                     <div class="form-grid">
 
                         <!-- Bloque 1: Receptora (Madre) -->
                         <div class="lineage-subbox">
-                            <div class="lineage-subbox-title">Receptora (Madre)</div>
+                            <div class="lineage-subbox-title">♀ Madre</div>
                             <div class="form-grid">
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <label>Origen de la Madre</label>
+                                    <label>Origen</label>
                                     <select id="tipo-madre" name="tipo_madre" class="form-control" onchange="cambiarTipoMadre()">
-                                        <option value="vaca_registrada">Vaca Registrada en el Sistema</option>
-                                        <option value="madre_externa">Vaca / Madre Externa</option>
+                                        <option value="vaca_registrada">Vaca del predio</option>
+                                        <option value="madre_externa">Externa</option>
                                     </select>
                                 </div>
 
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <label id="label-madre-seleccion">Seleccione Vaca Registrada</label>
+                                    <label id="label-madre-seleccion">Vaca madre</label>
 
-                                    <!-- Selector de Vacas Registradas (Bovino Hembra) -->
+                                    <!-- Vaca madre: se convierte en buscador con escáner de arete (monco-escaner.js) -->
                                     <select id="select-vaca-registrada" name="vaca_madre_id" class="form-control" required>
                                         <option value="">-- Seleccione Vaca (RFID) --</option>
                                         {% for v in vacas_registradas %}
-                                            <option value="{{ v.id_bovino }}">RFID: {{ v.codigo_rfid }} - {{ v.raza.nombre_raza|default:"Angus" }} ({{ v.estado_actual }})</option>
+                                            <option value="{{ v.id_bovino }}" data-codigo="{{ v.codigo_rfid }}" data-avatar="♀" data-meta="{{ v.raza.nombre_raza|default:'Angus' }} · {{ v.estado_actual }}">{{ v.codigo_rfid }}</option>
                                         {% endfor %}
                                     </select>
 
@@ -249,27 +245,25 @@
 
                         <!-- Bloque 2: Reproductor (Padre) -->
                         <div class="lineage-subbox">
-                            <div class="lineage-subbox-title">Reproductor (Padre)</div>
+                            <div class="lineage-subbox-title">♂ Padre</div>
                             <div class="form-grid">
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <label>Origen del Padre</label>
+                                    <label>Origen</label>
                                     <select id="tipo-padre" name="tipo_padre" class="form-control" onchange="cambiarTipoPadre()">
-                                        <option value="pajuela">Pajuela de Semen (Inventario)</option>
-                                        <option value="toro_registrado">Toro Registrado en el Sistema</option>
-                                        <option value="toro_externo">Toro Externo (De fuera)</option>
+                                        <option value="pajuela">Pajuela</option>
+                                        <option value="toro_registrado">Toro del predio</option>
+                                        <option value="toro_externo">Toro externo</option>
                                     </select>
                                 </div>
 
                                 <div class="form-group" style="margin-bottom: 0;">
-                                    <label id="label-padre-seleccion">Seleccione la Pajuela utilizada</label>
+                                    <label id="label-padre-seleccion">Pajuela utilizada</label>
 
                                     <!-- Selector de Pajuelas -->
                                     <select id="select-pajuela" name="pajuela_id" class="form-control" required>
                                         <option value="">-- Seleccione Lote de Pajuela --</option>
                                         {% for p in pajuelas %}
-                                            <option value="{{ p.id_pajuela }}">
-                                                Lote: {{ p.lote_pajuela }} ({% if p.toro %}Toro Local: {{ p.toro.codigo_rfid }}{% else %}Toro Ext.: {{ p.codigo_toro_externo }}{% endif %})
-                                            </option>
+                                            <option value="{{ p.id_pajuela }}" data-codigo="{{ p.lote_pajuela }}" data-avatar="P" data-meta="{% if p.toro %}Toro {{ p.toro.codigo_rfid }}{% else %}Externo {{ p.codigo_toro_externo }}{% endif %} · {{ p.stock }} dosis">{{ p.lote_pajuela }}</option>
                                         {% endfor %}
                                     </select>
 
@@ -277,7 +271,7 @@
                                     <select id="select-toro-registrado" name="toro_padre_id" class="form-control" style="display: none;" disabled>
                                         <option value="">-- Seleccione Toro Registrado (RFID) --</option>
                                         {% for t in toros_registrados %}
-                                            <option value="{{ t.id_bovino }}">RFID: {{ t.codigo_rfid }} - {{ t.raza.nombre_raza|default:"Angus" }} ({{ t.estado_actual }})</option>
+                                            <option value="{{ t.id_bovino }}" data-codigo="{{ t.codigo_rfid }}" data-avatar="♂" data-meta="{{ t.raza.nombre_raza|default:'Angus' }} · {{ t.estado_actual }}">{{ t.codigo_rfid }}</option>
                                         {% endfor %}
                                     </select>
 
@@ -285,7 +279,7 @@
                                     <select id="select-toro-externo" name="toro_externo_id" class="form-control" style="display: none;" disabled>
                                         <option value="">-- Seleccione Toro Externo --</option>
                                         {% for pe in pajuelas_externas %}
-                                            <option value="{{ pe.id_pajuela }}">Toro Externo: {{ pe.codigo_toro_externo }} (Lote: {{ pe.lote_pajuela }})</option>
+                                            <option value="{{ pe.id_pajuela }}" data-codigo="{{ pe.codigo_toro_externo }}" data-avatar="♂" data-meta="Lote {{ pe.lote_pajuela }}">{{ pe.codigo_toro_externo }}</option>
                                         {% endfor %}
                                         <option value="nuevo_externo">+ Registrar Nuevo Toro Externo (De fuera)</option>
                                     </select>
@@ -296,7 +290,7 @@
                     </div>
                     {% endif %}
 
-                    <button type="submit" class="btn-submit">Guardar Registro en Base de Datos</button>
+                    <button type="submit" class="btn-submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M20 6 9 17l-5-5"/></svg> Guardar bovino</button>
                 </form>
             </div>
         </div>
@@ -331,83 +325,44 @@
             const label = document.getElementById('label-madre-seleccion');
             const selVaca = document.getElementById('select-vaca-registrada');
             const selExterna = document.getElementById('select-madre-externa');
-
-            if (tipo === 'vaca_registrada') {
-                label.innerText = 'Seleccione Vaca Registrada';
-                selVaca.style.display = 'block';
-                selVaca.disabled = false;
-                selVaca.required = true;
-
-                selExterna.style.display = 'none';
-                selExterna.disabled = true;
-                selExterna.required = false;
-            } else {
-                label.innerText = 'Seleccione Vaca / Madre Externa';
-                selVaca.style.display = 'none';
-                selVaca.disabled = true;
-                selVaca.required = false;
-
-                selExterna.style.display = 'block';
-                selExterna.disabled = false;
-                selExterna.required = true;
-            }
+            const esPredio = tipo === 'vaca_registrada';
+            label.innerText = esPredio ? 'Vaca madre' : 'Madre externa';
+            // El buscador de la vaca se muestra u oculta solo según "disabled"
+            selVaca.disabled = !esPredio;
+            selVaca.required = esPredio;
+            selExterna.style.display = esPredio ? 'none' : 'block';
+            selExterna.disabled = esPredio;
+            selExterna.required = !esPredio;
         }
 
         function cambiarTipoPadre() {
             const tipo = document.getElementById('tipo-padre').value;
             const label = document.getElementById('label-padre-seleccion');
-            const selPajuela = document.getElementById('select-pajuela');
-            const selToro = document.getElementById('select-toro-registrado');
-            const selExterno = document.getElementById('select-toro-externo');
-
-            selPajuela.style.display = 'none';
-            selPajuela.disabled = true;
-            selPajuela.required = false;
-
-            selToro.style.display = 'none';
-            selToro.disabled = true;
-            selToro.required = false;
-
-            selExterno.style.display = 'none';
-            selExterno.disabled = true;
-            selExterno.required = false;
-
-            if (tipo === 'pajuela') {
-                label.innerText = 'Seleccione la Pajuela utilizada';
-                selPajuela.style.display = 'block';
-                selPajuela.disabled = false;
-                selPajuela.required = true;
-            } else if (tipo === 'toro_registrado') {
-                label.innerText = 'Seleccione Toro Registrado';
-                selToro.style.display = 'block';
-                selToro.disabled = false;
-                selToro.required = true;
-            } else if (tipo === 'toro_externo') {
-                label.innerText = 'Seleccione Toro Externo (De fuera)';
-                selExterno.style.display = 'block';
-                selExterno.disabled = false;
-                selExterno.required = true;
-            }
+            const opciones = {
+                pajuela: ['select-pajuela', 'Pajuela utilizada'],
+                toro_registrado: ['select-toro-registrado', 'Toro padre'],
+                toro_externo: ['select-toro-externo', 'Toro externo']
+            };
+            Object.keys(opciones).forEach(function(k) {
+                const sel = document.getElementById(opciones[k][0]);
+                const activo = k === tipo;
+                sel.disabled = !activo;
+                sel.required = activo;
+                // Los que no tienen buscador se muestran / ocultan directamente
+                if (!sel._moncoBuscador) sel.style.display = activo ? 'block' : 'none';
+            });
+            if (opciones[tipo]) label.innerText = opciones[tipo][1];
         }
 
         function cambiarModoIngreso(modo) {
             document.getElementById('inputModoIngreso').value = modo;
             const bloque = document.getElementById('bloqueEscaneoMasivo');
-            const btnInd = document.getElementById('btnModoIndividual');
-            const btnMas = document.getElementById('btnModoMasivo');
+            document.getElementById('btnModoIndividual').classList.toggle('active', modo !== 'masivo');
+            document.getElementById('btnModoMasivo').classList.toggle('active', modo === 'masivo');
+            bloque.style.display = modo === 'masivo' ? 'block' : 'none';
             if (modo === 'masivo') {
-                bloque.style.display = 'block';
-                btnMas.style.background = 'var(--primary)';
-                btnMas.style.color = '#ffffff';
-                btnInd.style.background = '#ffffff';
-                btnInd.style.color = 'var(--primary)';
+                bloque.classList.remove('dyn-in'); void bloque.offsetWidth; bloque.classList.add('dyn-in');
                 document.getElementById('inputScannerNuevoRfid').focus();
-            } else {
-                bloque.style.display = 'none';
-                btnInd.style.background = 'var(--primary)';
-                btnInd.style.color = '#ffffff';
-                btnMas.style.background = '#ffffff';
-                btnMas.style.color = 'var(--primary)';
             }
         }
 
@@ -421,14 +376,30 @@
             });
         }
 
-        function agregarRfidEscaneadoNuevo() {
+        function codigosMasivos() {
+            return (document.getElementById('textareaRfidsMasivos').value || '')
+                .split(/[\n,;]+/).map(function(x) { return x.trim().toUpperCase(); }).filter(Boolean);
+        }
+        function actualizarTotalMasivo() {
+            const n = codigosMasivos().length;
+            const el = document.getElementById('nbTotalMasivo');
+            if (el) el.textContent = n + (n === 1 ? ' código' : ' códigos');
+        }
+        // Agrega un código a la lista (sin repetir). Devuelve un mensaje para el escáner.
+        function agregarRfidEscaneadoNuevo(valor) {
             const inp = document.getElementById('inputScannerNuevoRfid');
             const ta = document.getElementById('textareaRfidsMasivos');
-            const val = (inp.value || '').trim().toUpperCase();
-            if (!val) return;
-            ta.value = (ta.value ? ta.value.trim() + '\n' : '') + val;
+            const val = String(valor !== undefined ? valor : inp.value || '').trim().toUpperCase();
+            if (!val) return { ok: false, msg: 'Código vacío' };
+            if (codigosMasivos().indexOf(val) !== -1) {
+                inp.value = '';
+                return { ok: false, msg: val + ' ya está en la lista' };
+            }
+            ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + val;
             inp.value = '';
-            inp.focus();
+            if (valor === undefined) inp.focus();
+            actualizarTotalMasivo();
+            return { ok: true, msg: val + ' agregado' };
         }
 
         function generarRfidsAutomaticos(cantidad) {
@@ -438,8 +409,68 @@
                 const sufijo = Math.random().toString(16).substring(2, 6).toUpperCase() + '-' + Math.floor(100 + Math.random() * 900);
                 nuevos.push('RFID-LOTE-' + sufijo);
             }
-            ta.value = (ta.value ? ta.value.trim() + '\n' : '') + nuevos.join('\n');
+            ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + nuevos.join('\n');
+            actualizarTotalMasivo();
         }
+
+        /* ============ Buscadores, escáner de arete y atajos ============ */
+        (function() {
+            const B = window.moncoBuscador;
+            // Madre y padre del predio: buscador + escáner del arete
+            B(document.getElementById('select-vaca-registrada'), {
+                placeholder: 'RFID de la madre…', escanear: true, avatar: '♀',
+                tituloEscaner: 'Escanear arete de la madre', vacio: 'No hay vacas con ese código.'
+            });
+            B(document.getElementById('select-toro-registrado'), {
+                placeholder: 'RFID del toro…', escanear: true, avatar: '♂',
+                tituloEscaner: 'Escanear arete del toro', vacio: 'No hay toros con ese código.'
+            });
+            // Pajuela y toro externo: buscador (sin cámara)
+            B(document.getElementById('select-pajuela'), { placeholder: 'Lote o toro de la pajuela…', avatar: 'P', vacio: 'No hay lotes con ese código.' });
+            B(document.getElementById('select-toro-externo'), { placeholder: 'Código del toro externo…', avatar: '♂' });
+
+            // "Origen" de la madre y del padre como botones
+            if (window.moncoSegmentado) {
+                window.moncoSegmentado(document.getElementById('tipo-madre'));
+                window.moncoSegmentado(document.getElementById('tipo-padre'));
+            }
+
+            // Escanear aretes uno tras otro en el ingreso masivo
+            const inputMasivo = document.getElementById('inputScannerNuevoRfid');
+            if (inputMasivo && window.moncoBotonEscanear) {
+                window.moncoBotonEscanear(inputMasivo, {
+                    texto: 'Cámara', continuo: true,
+                    despuesDe: inputMasivo.parentNode.querySelector('.btn-primary'),
+                    titulo: 'Escanear aretes nuevos',
+                    subtitulo: 'Cada código leído se agrega a la lista',
+                    directo: function(texto) { return agregarRfidEscaneadoNuevo(texto); }
+                });
+            }
+            const ta = document.getElementById('textareaRfidsMasivos');
+            if (ta) { ta.addEventListener('input', actualizarTotalMasivo); actualizarTotalMasivo(); }
+
+            // Estado: tocar una sugerencia la escribe
+            document.querySelectorAll('.nb-chips').forEach(function(caja) {
+                const destino = document.getElementById(caja.getAttribute('data-para'));
+                caja.addEventListener('click', function(e) {
+                    const b = e.target.closest('button');
+                    if (!b || !destino) return;
+                    destino.value = b.textContent.trim();
+                    caja.querySelectorAll('button').forEach(function(x) { x.classList.toggle('active', x === b); });
+                });
+                caja.querySelectorAll('button').forEach(function(x) { x.classList.toggle('active', destino && x.textContent.trim() === destino.value); });
+            });
+
+            // Recordar la última raza usada (se registran muchos animales seguidos)
+            const raza = document.querySelector('select[name=raza_id]');
+            if (raza) {
+                try {
+                    const guardada = localStorage.getItem('moncoUltimaRaza');
+                    if (guardada && !raza.value && raza.querySelector('option[value="' + guardada + '"]')) raza.value = guardada;
+                } catch (e) {}
+                raza.addEventListener('change', function() { try { localStorage.setItem('moncoUltimaRaza', raza.value); } catch (e) {} });
+            }
+        })();
     </script>
 </body>
 </html>

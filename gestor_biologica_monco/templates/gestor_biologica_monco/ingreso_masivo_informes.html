@@ -49,7 +49,12 @@
         .upload-zone p { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 16px; line-height: 1.45; }
 
         .spec-box { background: #f4f9f6; border: 1px solid #d2e4d8; border-radius: 10px; padding: 20px; }
-        .spec-box h4 { color: var(--primary); font-size: 0.95rem; margin-bottom: 10px; }
+        .spec-box h4 { color: var(--primary); font-size: 0.95rem; margin: 0; display: inline; }
+        .spec-box summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .spec-box summary::-webkit-details-marker { display: none; }
+        .spec-box summary::after { content: "+"; font-weight: 800; color: var(--primary); font-size: 1.1rem; transition: transform 0.3s ease; }
+        .spec-box[open] summary::after { transform: rotate(45deg); }
+        .spec-box[open] .spec-list { margin-top: 12px; animation: fadeInUp 0.3s ease both; }
         .spec-list { padding-left: 18px; font-size: 0.84rem; color: #364e3e; line-height: 1.65; }
 
         .form-group { margin-bottom: 14px; }
@@ -123,33 +128,33 @@
         <!-- SECCIÓN 1: OPERACIONES DE INGRESO E INYECCIÓN MASIVA POR LECTOR RFID -->
         <div class="content-card">
             <div class="page-title">
-                <h1>Módulos de Ingreso e Inyección Masiva por Escaneo RFID</h1>
-                <a href="/informes/" class="btn-outline">&larr; Volver a Informes</a>
+                <h1>Operaciones masivas por RFID</h1>
+                <a href="/informes/" class="mc-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg> Informes</a>
             </div>
 
             <div class="mass-cards-grid">
                 <div class="mass-card">
                     <div>
-                        <h3>1. Ingreso Masivo de Bovinos (RFID)</h3>
+                        <h3>Ingreso de bovinos</h3>
                         <p>Escanee o genere múltiples etiquetas RFID de vacas y toros simultáneamente para darlos de alta en el padrón ({{ total_bovinos }} activos).</p>
                     </div>
-                    <a href="/bovino/nuevo/?sexo=Hembra&linaje=no&modo=masivo" class="btn-primary">Abrir Ingreso Masivo de Bovinos</a>
+                    <a href="/bovino/nuevo/?sexo=Hembra&linaje=no&modo=masivo" class="btn-primary">Abrir</a>
                 </div>
 
                 <div class="mass-card">
                     <div>
-                        <h3>2. Inyección Masiva con Pajuela (RFID)</h3>
+                        <h3>Inyección con pajuela</h3>
                         <p>Configure el rendimiento por pajuela (ej. 1 pajuela = 3 vacas) y escanee todas las vacas a inyectar en una sola operación.</p>
                     </div>
-                    <a href="/inseminacion/masiva/" class="btn-primary">Abrir Inyección Masiva de Pajuelas</a>
+                    <a href="/inseminacion/masiva/" class="btn-primary">Abrir</a>
                 </div>
 
                 <div class="mass-card">
                     <div>
-                        <h3>3. Diagnóstico Masivo de Preñez (RFID)</h3>
+                        <h3>Diagnóstico de preñez</h3>
                         <p>Conecte el lector RFID y registre diagnósticos de preñez, vacías o mortinatos para múltiples vacas en lote.</p>
                     </div>
-                    <a href="/inseminacion/diagnostico/?modo=masivo" class="btn-primary">Abrir Diagnóstico Masivo RFID</a>
+                    <a href="/inseminacion/diagnostico/?modo=masivo" class="btn-primary">Abrir</a>
                 </div>
             </div>
         </div>
@@ -157,39 +162,39 @@
         <!-- SECCIÓN 2: CARGA MASIVA DE PLANILLAS EXCEL / CSV RFID -->
         <div class="content-card">
             <div class="page-title">
-                <h1>Carga Masiva desde Archivo Excel (.xlsx) o CSV (.csv)</h1>
+                <h1>Carga desde planilla</h1>
                 <div class="template-btns">
-                    <a href="/exportar/plantilla-rfid/?formato=xlsx" class="btn-outline">Descargar Plantilla Excel (.xlsx)</a>
-                    <a href="/exportar/plantilla-rfid/?formato=csv" class="btn-outline">Descargar Plantilla CSV (.csv)</a>
+                    <a href="/exportar/plantilla-rfid/?formato=xlsx" class="mc-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> Plantilla .xlsx</a>
+                    <a href="/exportar/plantilla-rfid/?formato=csv" class="mc-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> Plantilla .csv</a>
                 </div>
             </div>
 
             <div class="ingesta-grid">
                 <div class="upload-zone">
-                    <h3>Subir Planilla de Registros RFID (.xlsx o .csv)</h3>
+                    <h3>Subir planilla (.xlsx o .csv)</h3>
                     <p>Suba la planilla capturada por el bastón lector RFID o completada en terreno para insertar o actualizar cientos de bovinos de una sola vez.</p>
 
                     <form method="POST" action="/informes/ingreso-masivo/" enctype="multipart/form-data">
                         {% csrf_token %}
                         <div class="form-group">
-                            <label>Seleccione Archivo CSV o Excel (.xlsx)</label>
+                            <label>Archivo</label>
                             <input type="file" name="archivo_rfid" accept=".csv,.xlsx,.txt" class="form-control" required>
                         </div>
 
                         <div class="form-group">
-                            <label>Tratamiento de Códigos RFID Existentes</label>
+                            <label>Si el RFID ya existe</label>
                             <select name="modo_duplicados" class="form-control">
-                                <option value="omitir">Omitir códigos RFID ya existentes (Recomendado)</option>
-                                <option value="actualizar">Actualizar estado y datos de códigos RFID existentes</option>
+                                <option value="omitir">Omitirlo (recomendado)</option>
+                                <option value="actualizar">Actualizar sus datos</option>
                             </select>
                         </div>
 
-                        <button type="submit" class="btn-primary">Procesar e Ingresar Registros Masivos</button>
+                        <button type="submit" class="btn-primary">Procesar planilla</button>
                     </form>
                 </div>
 
-                <div class="spec-box">
-                    <h4>Columnas Soportadas en la Planilla</h4>
+                <details class="spec-box">
+                    <summary><h4>Columnas de la planilla</h4></summary>
                     <ul class="spec-list">
                         <li><strong>codigo_rfid:</strong> Código único del chip RFID (Obligatorio).</li>
                         <li><strong>sexo:</strong> <code>Hembra</code> o <code>Macho</code> (acepta <code>Vaca</code>, <code>Toro</code>).</li>
@@ -198,7 +203,7 @@
                         <li><strong>estado_actual:</strong> Estado productivo (ej. <code>Reproductora</code>, <code>Activo</code>).</li>
                         <li><strong>madre_rfid / lote_pajuela:</strong> Opcionales para vincular linaje sanguíneo.</li>
                     </ul>
-                </div>
+                </details>
             </div>
 
             {% if reporte_carga %}

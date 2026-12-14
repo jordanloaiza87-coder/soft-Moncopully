@@ -386,11 +386,17 @@
         </div>
 
         <div class="content-card">
-            <div class="page-title">
-                <h1>Mantenedor de Pajuelas de Semen</h1>
-                <div class="header-actions">
-                    <a href="/pajuelas/nueva/?tipo=toro_local" class="btn-secondary">Extraer de Toro Registrado</a>
-                    <a href="/pajuelas/nueva/?tipo=importado" class="btn-primary">Ingresar Lote Importado / Nuevo Lote</a>
+            <div class="mc-head">
+                <h1>Pajuelas de semen <span class="mc-count" id="pajCount">{{ pajuelas|length }} lotes</span></h1>
+                <div class="mc-actions">
+                    <a href="/pajuelas/nueva/?tipo=toro_local" class="mc-btn">
+                        <svg><use href="#i-pajuela"/></svg>
+                        Extraer de toro
+                    </a>
+                    <a href="/pajuelas/nueva/?tipo=importado" class="btn-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                        Nuevo lote
+                    </a>
                 </div>
             </div>
 
@@ -401,85 +407,84 @@
                 <div class="alert-danger">{{ mensaje_error }}</div>
             {% endif %}
 
-            <!-- Barra de Filtros y Búsqueda -->
-            <div class="toolbar">
-                <div class="filter-tabs">
-                    <a href="/pajuelas/?filtro=todos{% if busqueda %}&q={{ busqueda }}{% endif %}" class="filter-tab {% if filtro_actual == 'todos' %}active{% endif %}">Todos ({{ total_lotes }})</a>
-                    <a href="/pajuelas/?filtro=locales{% if busqueda %}&q={{ busqueda }}{% endif %}" class="filter-tab {% if filtro_actual == 'locales' %}active{% endif %}">Toros Locales ({{ total_locales }})</a>
-                    <a href="/pajuelas/?filtro=importados{% if busqueda %}&q={{ busqueda }}{% endif %}" class="filter-tab {% if filtro_actual == 'importados' %}active{% endif %}">Importados / Externos ({{ total_importados }})</a>
-                    <a href="/pajuelas/?filtro=criticos{% if busqueda %}&q={{ busqueda }}{% endif %}" class="filter-tab {% if filtro_actual == 'criticos' %}active{% endif %}">Stock Crítico ({{ total_criticos }})</a>
-                </div>
-
-                <form method="GET" action="/pajuelas/" class="search-form">
-                    <input type="hidden" name="filtro" value="{{ filtro_actual }}">
-                    <input type="text" name="q" value="{{ busqueda }}" class="search-input" placeholder="Buscar por lote, RFID, país o raza...">
-                    <button type="submit" class="btn-search">Buscar</button>
-                    {% if busqueda or filtro_actual != 'todos' %}
-                        <a href="/pajuelas/" class="btn-clear">Limpiar</a>
-                    {% endif %}
+            <div class="mc-toolbar">
+                <form class="mc-search" method="GET" action="/pajuelas/">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input type="text" name="q" id="pajBuscar" value="{{ busqueda }}" placeholder="Buscar por lote, RFID del toro, país o raza…" autocomplete="off">
                 </form>
+                <div class="mc-seg" id="pajSeg">
+                    <a href="/pajuelas/?filtro=todos" data-valor="" class="{% if filtro_actual == 'todos' %}active{% endif %}">Todos <span class="n">{{ total_lotes }}</span></a>
+                    <a href="/pajuelas/?filtro=locales" data-valor="local" class="{% if filtro_actual == 'locales' %}active{% endif %}">Locales <span class="n">{{ total_locales }}</span></a>
+                    <a href="/pajuelas/?filtro=importados" data-valor="importado" class="{% if filtro_actual == 'importados' %}active{% endif %}">Importados <span class="n">{{ total_importados }}</span></a>
+                    <a href="/pajuelas/?filtro=criticos" data-valor="critico" class="danger {% if filtro_actual == 'criticos' %}active{% endif %}">Stock crítico <span class="n">{{ total_criticos }}</span></a>
+                </div>
+                {% if busqueda or filtro_actual != 'todos' %}
+                <a href="/pajuelas/" class="mc-btn">Ver todo</a>
+                {% endif %}
             </div>
+            <div class="mc-hint">Haga clic en un lote para ver su detalle.</div>
 
             <div class="table-container">
-                <table>
+                <table id="tablaPajuelas" data-mclave="4">
                     <thead>
                         <tr>
-                            <th>Lote Pajuela</th>
-                            <th>Reproductor / Origen</th>
-                            <th>Fecha de Extracción</th>
-                            <th>Stock Disponible</th>
-                            <th>Estado</th>
-                            <th>Acciones</th>
+                            <th>Lote</th>
+                            <th>Reproductor</th>
+                            <th>Extracción</th>
+                            <th>Stock</th>
+                            <th style="text-align:right;">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    {% spaceless %}<tbody>
                         {% for pajuela in pajuelas %}
-                        <tr id="fila-pajuela-{{ pajuela.id_pajuela }}">
-                            <td><strong id="lote-codigo-{{ pajuela.id_pajuela }}">{{ pajuela.lote_pajuela }}</strong></td>
+                        <tr id="fila-pajuela-{{ pajuela.id_pajuela }}" class="mc-row"
+                            data-id="{{ pajuela.id_pajuela }}"
+                            data-lote="{{ pajuela.lote_pajuela }}"
+                            data-fecha="{{ pajuela.fecha_extraccion|date:'d M Y' }}"
+                            data-fecha-iso="{{ pajuela.fecha_extraccion|date:'Y-m-d' }}"
+                            data-stock="{{ pajuela.stock }}"
+                            data-origen="{% if pajuela.toro %}local{% else %}importado{% endif %}"
+                            data-toro="{% if pajuela.toro %}{{ pajuela.toro.codigo_rfid }}{% else %}{{ pajuela.codigo_toro_externo }}{% endif %}"
+                            data-toro-id="{% if pajuela.toro %}{{ pajuela.toro.id_bovino }}{% endif %}"
+                            data-raza="{% if pajuela.toro %}{{ pajuela.toro.raza.nombre_raza }}{% endif %}"
+                            data-cat="{% if pajuela.toro %}local{% else %}importado{% endif %}{% if pajuela.stock <= 10 %} critico{% endif %}">
                             <td>
-                                {% if pajuela.toro %}
-                                    <strong>{{ pajuela.toro.codigo_rfid }}</strong> ({{ pajuela.toro.raza.nombre_raza }})
-                                    <span class="badge-origin-local">Toro Local</span>
-                                {% else %}
-                                    <strong>{{ pajuela.codigo_toro_externo }}</strong>
-                                    <span class="badge-origin-import">Importado / Externo</span>
-                                {% endif %}
+                                <span class="mc-cell-id">
+                                    <span class="mc-avatar {% if pajuela.stock <= 10 %}red{% elif not pajuela.toro %}blue{% endif %}">
+                                        <svg><use href="#i-pajuela"/></svg>
+                                    </span>
+                                    <strong id="lote-codigo-{{ pajuela.id_pajuela }}">{{ pajuela.lote_pajuela }}</strong>
+                                </span>
+                            </td>
+                            <td>
+                                <strong>{% if pajuela.toro %}{{ pajuela.toro.codigo_rfid }}{% else %}{{ pajuela.codigo_toro_externo }}{% endif %}</strong>
+                                <small class="mc-sub">{% if pajuela.toro %}Toro local · {{ pajuela.toro.raza.nombre_raza }}{% else %}Importado / externo{% endif %}</small>
                             </td>
                             <td>{{ pajuela.fecha_extraccion|date:"d M Y" }}</td>
-                            <td>
-                                <span id="stock-texto-{{ pajuela.id_pajuela }}" data-stock="{{ pajuela.stock }}" style="font-weight: 700; color: var(--primary);">{{ pajuela.stock }} unidades</span>
-                            </td>
                             <td id="estado-celda-{{ pajuela.id_pajuela }}">
-                                {% if pajuela.stock > 10 %}
-                                    <span class="badge">Suficiente</span>
-                                {% else %}
-                                    <span class="badge badge-low">Stock Crítico</span>
-                                {% endif %}
+                                <span id="stock-texto-{{ pajuela.id_pajuela }}" data-stock="{{ pajuela.stock }}" class="mc-pill {% if pajuela.stock <= 10 %}bad{% else %}ok{% endif %}">{{ pajuela.stock }} dosis{% if pajuela.stock <= 10 %} · crítico{% endif %}</span>
                             </td>
                             <td>
-                                <div class="row-actions">
-                                    <button type="button" class="btn-action"
+                                <div class="mc-actions-cell">
+                                    <button type="button" class="mc-icon-btn" title="Editar lote" aria-label="Editar lote"
                                         onclick="abrirModalEditar('{{ pajuela.id_pajuela }}', '{{ pajuela.lote_pajuela|escapejs }}', '{{ pajuela.fecha_extraccion|date:'Y-m-d' }}')">
-                                        Editar Lote
+                                        <svg><use href="#i-editar"/></svg>
                                     </button>
-                                    <form method="POST" action="/pajuelas/?filtro={{ filtro_actual }}{% if busqueda %}&q={{ busqueda }}{% endif %}" style="display:inline;" onsubmit="return confirm('¿Está seguro de que desea deshabilitar el lote {{ pajuela.lote_pajuela }}? (Permanecerá guardado en la base de datos)');">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="accion" value="deshabilitar">
-                                        <input type="hidden" name="pajuela_id" value="{{ pajuela.id_pajuela }}">
-                                        <button type="submit" class="btn-action btn-action-danger">Deshabilitar</button>
-                                    </form>
+                                    <button type="button" class="mc-icon-btn danger" title="Deshabilitar lote" aria-label="Deshabilitar lote" data-deshabilitar="{{ pajuela.id_pajuela }}" data-form="fd-deshabilitar-pajuela_id" data-confirmar="¿Está seguro de que desea deshabilitar el lote {{ pajuela.lote_pajuela }}? (Permanecerá guardado en la base de datos)"><svg><use href="#i-bloquear"/></svg></button>
                                 </div>
                             </td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 28px;">No se encontraron lotes de pajuelas con los criterios seleccionados.</td>
+                            <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 28px;">No se encontraron lotes de pajuelas con los criterios seleccionados.</td>
                         </tr>
                         {% endfor %}
-                    </tbody>
+                    </tbody>{% endspaceless %}
                 </table>
+                <div class="mc-empty-filter" id="pajVacio" hidden>Ningún lote coincide con el filtro.</div>
             </div>
         </div>
+        <form id="fd-deshabilitar-pajuela_id" method="POST" action="/pajuelas/?filtro={{ filtro_actual }}{% if busqueda %}&q={{ busqueda|urlencode }}{% endif %}" hidden>{% csrf_token %}<input type="hidden" name="accion" value="deshabilitar"><input type="hidden" name="pajuela_id" data-campo-id></form>
     </main>
 
     <!-- Modal para Editar Lote (Sin manipulación de stock) -->
@@ -523,6 +528,49 @@
         function cerrarModalEditar() {
             document.getElementById('modalEditarLote').classList.remove('open');
         }
+
+        // Filtro instantáneo (si la página ya viene filtrada desde el servidor, los botones recargan con el filtro completo)
+        (function() {
+            const filtradoServidor = {% if busqueda or filtro_actual != 'todos' %}true{% else %}false{% endif %};
+            moncoFiltro({
+                tabla: '#tablaPajuelas', input: '#pajBuscar', seg: '#pajSeg',
+                contador: '#pajCount', vacio: '#pajVacio', sufijo: ['lote', 'lotes'],
+                segServidor: filtradoServidor, enviarConEnter: filtradoServidor
+            });
+            const E = moncoEscape, I = moncoIcon;
+            moncoFilaClic('#tablaPajuelas', function(tr) {
+                const d = tr.dataset;
+                const stock = parseInt(d.stock, 10) || 0;
+                const critico = stock <= 10;
+                const local = d.origen === 'local';
+                let html =
+                    '<div class="mc-hero ' + (critico ? 'red' : (local ? '' : 'blue')) + '"><span class="mc-hero-ico">' + I('pajuelas') + '</span><div>' +
+                        '<strong>' + E(d.lote) + '</strong>' +
+                        '<div class="chips"><span>' + (local ? 'Toro local' : 'Importado / externo') + '</span>' +
+                        '<span class="solid">' + (critico ? 'Stock crítico' : 'Stock suficiente') + '</span></div>' +
+                    '</div></div>' +
+                    '<div class="mc-detail-grid">' +
+                        '<div class="mc-detail"><span>Dosis disponibles</span><b class="' + (critico ? 'bad' : 'ok') + '">' + stock + '</b>' +
+                            '<div class="progress-track"><div class="progress-fill" style="width:' + Math.min(100, stock) + '%;' + (critico ? 'background:linear-gradient(90deg,#dc2626,#f87171)!important;' : '') + '"></div></div></div>' +
+                        '<div class="mc-detail"><span>Extracción</span><b>' + E(d.fecha) + '</b></div>' +
+                        '<div class="mc-detail wide"><span>Reproductor</span><b>' + E(d.toro || '—') + '</b>' +
+                            (d.raza ? '<small class="mc-sub">' + E(d.raza) + '</small>' : '') + '</div>' +
+                    '</div>' +
+                    '<div class="mc-drawer-actions">' +
+                        '<button type="button" class="btn-primary" id="pajEditarDrawer">' + I('editar') + 'Editar lote</button>' +
+                        (d.toroId ? '<a class="mc-btn" href="/linaje/?consultar=' + E(d.toroId) + '">' + I('linaje') + 'Ver linaje del toro</a>' : '') +
+                        '<a class="mc-btn" href="/inseminacion/masiva/">' + I('escaner') + 'Usar en inyección masiva</a>' +
+                    '</div>';
+                const body = moncoDrawer.abrir({
+                    etiqueta: 'Lote de pajuelas', titulo: d.lote, html: html,
+                    alCerrar: function() { moncoDesmarcarFilas('#tablaPajuelas'); }
+                });
+                body.querySelector('#pajEditarDrawer').addEventListener('click', function() {
+                    moncoDrawer.cerrar();
+                    abrirModalEditar(d.id, d.lote, d.fechaIso);
+                });
+            });
+        })();
 
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');

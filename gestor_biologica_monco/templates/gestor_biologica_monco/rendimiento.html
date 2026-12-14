@@ -279,357 +279,290 @@
 
         {% include "gestor_biologica_monco/_parcela_decoracion.html" %}
 
-        <!-- BUSCADOR POR CÓDIGO RFID E INSPECTOR INDIVIDUAL -->
-        <div class="rfid-search-card">
-            <div class="rfid-search-header">
-                <div>
-                    <h2>Buscador de Ficha Individual por Código RFID</h2>
-                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 2px;">Ingrese el código RFID de la vaca o toro (o selecciónelo del listado) para consultar su descripción y filtrar las tablas.</p>
+        <div class="content-card">
+            <div class="mc-head">
+                <h1>Rendimiento reproductivo <span class="mc-count" id="rendCount">{{ vacas_metricas|length }} vacas</span></h1>
+            </div>
+
+            <div class="mc-toolbar">
+                <div class="mc-search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input type="text" id="inputBuscarRfid" placeholder="Buscar por RFID, raza, estado o lote…" autocomplete="off">
+                </div>
+                <div class="mc-seg" id="rendSeg">
+                    <button type="button" class="active" data-sec="vacas">♀ Vacas <span class="n">{{ vacas_metricas|length }}</span></button>
+                    <button type="button" data-sec="toros">♂ Toros <span class="n">{{ toros_metricas|length }}</span></button>
+                    <button type="button" data-sec="pajuelas">Pajuelas <span class="n">{{ pajuelas_metricas|length }}</span></button>
+                </div>
+            </div>
+            <div class="mc-hint" id="rendHint">Haga clic en un animal para ver su ficha completa.</div>
+
+            <!-- VACAS -->
+            <div class="rend-sec" id="seccionVacas">
+                <div class="table-container">
+                    <table id="tablaVacas" data-mclave="4">
+                        <thead>
+                            <tr>
+                                <th>Vaca</th>
+                                <th>Estado</th>
+                                <th>Servicios</th>
+                                <th>Efectividad de preñez</th>
+                                <th>Mortalidad</th>
+                                <th style="text-align:right;">Acciones</th>
+                            </tr>
+                        </thead>
+                        {% spaceless %}<tbody>
+                            {% for v in vacas_metricas %}
+                            <tr class="mc-row" data-rfid="{{ v.codigo_rfid }}" data-texto="{{ v.codigo_rfid|upper }} {{ v.raza|upper }} {{ v.estado_actual|upper }}">
+                                <td>
+                                    <span class="mc-cell-id">
+                                        <span class="mc-avatar">♀</span>
+                                        <span><strong>{{ v.codigo_rfid }}</strong><small>{{ v.raza }}</small></span>
+                                    </span>
+                                </td>
+                                <td><span class="mc-pill">{{ v.estado_actual }}</span></td>
+                                <td><strong>{{ v.total_inseminaciones }}</strong> <small class="mc-sub" style="display:inline;">· {{ v.preneces_exitosas }} preñ.</small></td>
+                                <td>
+                                    <div class="mc-bar">
+                                        <strong>{{ v.tasa_exito }}%</strong>
+                                        <div class="progress-track"><div class="progress-fill" style="width: {{ v.tasa_exito }}%;"></div></div>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if v.mortinatos > 0 %}
+                                        <span class="mc-pill bad">{{ v.tasa_mortalidad }}% · {{ v.mortinatos }}</span>
+                                    {% else %}
+                                        <span class="mc-pill ok">0%</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="mc-actions-cell">
+                                        <button type="button" class="mc-icon-btn danger" title="Deshabilitar vaca" aria-label="Deshabilitar vaca" data-deshabilitar="{{ v.id }}" data-form="fd-deshabilitar_bovino-bovino_id" data-confirmar="¿Deshabilitar la vaca {{ v.codigo_rfid }}? (Permanecerá guardada en la base de datos)"><svg><use href="#i-bloquear"/></svg></button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 28px;">No hay vacas registradas.</td></tr>
+                            {% endfor %}
+                        </tbody>{% endspaceless %}
+                    </table>
+                    <div class="mc-empty-filter" id="vacioVacas" hidden>Ninguna vaca coincide con la búsqueda.</div>
                 </div>
             </div>
 
-            <div class="rfid-search-bar">
-                <input type="text" id="inputBuscarRfid" class="rfid-input" placeholder="Escriba código RFID, raza o lote (ej. DEMO-MONCO-VACA-001)..." oninput="ejecutarBusquedaRfid()">
-                <select id="selectDirectoRfid" class="rfid-select" onchange="seleccionarDesdeDropdown()">
-                    <option value="">-- Seleccionar Bovino por RFID --</option>
-                    {% for b in bovinos_metricas %}
-                        <option value="{{ b.codigo_rfid }}">{{ b.sexo }}: {{ b.codigo_rfid }} ({{ b.raza }} - {{ b.estado_actual }})</option>
-                    {% endfor %}
-                </select>
-                <button type="button" class="btn-rfid-search" onclick="ejecutarBusquedaRfid()">Buscar RFID</button>
-                <button type="button" class="btn-rfid-clear" onclick="limpiarBusquedaRfid()">Limpiar</button>
+            <!-- TOROS -->
+            <div class="rend-sec" id="seccionToros" style="display:none;">
+                <div class="table-container">
+                    <table id="tablaToros" data-mclave="5">
+                        <thead>
+                            <tr>
+                                <th>Toro</th>
+                                <th>Estado</th>
+                                <th>Pajuelas</th>
+                                <th>Servicios con su semen</th>
+                                <th>Tasa de éxito</th>
+                                <th style="text-align:right;">Acciones</th>
+                            </tr>
+                        </thead>
+                        {% spaceless %}<tbody>
+                            {% for t in toros_metricas %}
+                            <tr class="mc-row" data-rfid="{{ t.codigo_rfid }}" data-texto="{{ t.codigo_rfid|upper }} {{ t.raza|upper }} {{ t.estado_actual|upper }}">
+                                <td>
+                                    <span class="mc-cell-id">
+                                        <span class="mc-avatar macho">♂</span>
+                                        <span><strong>{{ t.codigo_rfid }}</strong><small>{{ t.raza }}</small></span>
+                                    </span>
+                                </td>
+                                <td><span class="mc-pill">{{ t.estado_actual }}</span></td>
+                                <td><strong>{{ t.stock_actual_pajuelas }}</strong> <small class="mc-sub" style="display:inline;">/ {{ t.pajuelas_extraidas_total }} · {{ t.lotes_extraidos }} lotes</small></td>
+                                <td><strong>{{ t.inseminaciones_con_su_semen }}</strong> <small class="mc-sub" style="display:inline;">· {{ t.inseminaciones_exitosas }} preñ.</small></td>
+                                <td>
+                                    <div class="mc-bar">
+                                        <strong>{{ t.tasa_exito }}%</strong>
+                                        <div class="progress-track"><div class="progress-fill" style="width: {{ t.tasa_exito }}%;"></div></div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="mc-actions-cell">
+                                        <button type="button" class="mc-icon-btn danger" title="Deshabilitar toro" aria-label="Deshabilitar toro" data-deshabilitar="{{ t.id }}" data-form="fd-deshabilitar_bovino-bovino_id" data-confirmar="¿Deshabilitar el toro {{ t.codigo_rfid }}? (Permanecerá guardado en la base de datos)"><svg><use href="#i-bloquear"/></svg></button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 28px;">No hay toros registrados.</td></tr>
+                            {% endfor %}
+                        </tbody>{% endspaceless %}
+                    </table>
+                    <div class="mc-empty-filter" id="vacioToros" hidden>Ningún toro coincide con la búsqueda.</div>
+                </div>
             </div>
 
-            <!-- Panel de Ficha Individual del Bovino Encontrado -->
-            <div id="fichaIndividualContainer" class="ficha-individual-box" style="display: none;">
+            <!-- PAJUELAS -->
+            <div class="rend-sec" id="seccionPajuelas" style="display:none;">
+                <div class="table-container">
+                    <table id="tablaPajuelasRend" data-mclave="5">
+                        <thead>
+                            <tr>
+                                <th>Lote</th>
+                                <th>Stock</th>
+                                <th>Servicios</th>
+                                <th>Resultados</th>
+                                <th>Éxito</th>
+                                <th style="text-align:right;">Acciones</th>
+                            </tr>
+                        </thead>
+                        {% spaceless %}<tbody>
+                            {% for p in pajuelas_metricas %}
+                            <tr class="mc-row" data-idx="{{ forloop.counter0 }}" data-texto="{{ p.lote_pajuela|upper }} {{ p.origen|upper }}">
+                                <td>
+                                    <span class="mc-cell-id">
+                                        <span class="mc-avatar {% if p.tipo_origen == 'Importado' %}blue{% endif %}">
+                                            <svg><use href="#i-pajuela"/></svg>
+                                        </span>
+                                        <span><strong>{{ p.lote_pajuela }}</strong><small>{{ p.origen }}</small></span>
+                                    </span>
+                                </td>
+                                <td><span class="mc-pill {% if p.stock <= 10 %}bad{% else %}ok{% endif %}">{{ p.stock }} dosis</span></td>
+                                <td><strong>{{ p.usos }}</strong></td>
+                                <td>
+                                    <span class="mc-pill ok" title="Preñeces">{{ p.exitos }}</span>
+                                    <span class="mc-pill" title="Vacías">{{ p.vacias }}</span>
+                                    {% if p.mortinatos > 0 %}<span class="mc-pill bad" title="Mortinatos">{{ p.mortinatos }}</span>{% endif %}
+                                </td>
+                                <td>
+                                    <div class="mc-bar">
+                                        <strong>{{ p.tasa_exito }}%</strong>
+                                        <div class="progress-track"><div class="progress-fill" style="width: {{ p.tasa_exito }}%;"></div></div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="mc-actions-cell">
+                                        <button type="button" class="mc-icon-btn danger" title="Deshabilitar lote" aria-label="Deshabilitar lote" data-deshabilitar="{{ p.id_pajuela }}" data-form="fd-deshabilitar_pajuela-pajuela_id" data-confirmar="¿Deshabilitar el lote {{ p.lote_pajuela }}? (Permanecerá guardado en la base de datos)"><svg><use href="#i-bloquear"/></svg></button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 28px;">No hay lotes de pajuelas registrados.</td></tr>
+                            {% endfor %}
+                        </tbody>{% endspaceless %}
+                    </table>
+                    <div class="mc-empty-filter" id="vacioPajuelas" hidden>Ningún lote coincide con la búsqueda.</div>
+                </div>
             </div>
         </div>
-
-        <div class="section-tabs">
-            <button type="button" class="section-tab-btn active" id="tabBtnTodos" onclick="mostrarSeccion('todos')">Vista Completa</button>
-            <button type="button" class="section-tab-btn" id="tabBtnVacas" onclick="mostrarSeccion('vacas')">Descripción de Vacas ({{ vacas_metricas|length }})</button>
-            <button type="button" class="section-tab-btn" id="tabBtnToros" onclick="mostrarSeccion('toros')">Descripción de Toros ({{ toros_metricas|length }})</button>
-            <button type="button" class="section-tab-btn" id="tabBtnPajuelas" onclick="mostrarSeccion('pajuelas')">Éxito por Lote de Pajuelas ({{ pajuelas_metricas|length }})</button>
-        </div>
-
-        <!-- SECCIÓN 1: VACAS (HEMBRAS) -->
-        <div class="content-card" id="seccionVacas">
-            <h2>Descripción e Indicadores Reproductivos de Vacas (Hembras)</h2>
-            <p class="sub">Historial de inseminaciones, efectividad de preñez y tasa de mortalidad neonatal en el parto por cada hembra registrada.</p>
-            <div class="table-container">
-                <table id="tablaVacas">
-                    <thead>
-                        <tr>
-                            <th>RFID Vaca</th>
-                            <th>Raza</th>
-                            <th>Estado Actual</th>
-                            <th>Inseminaciones</th>
-                            <th>Preñeces Exitosas</th>
-                            <th>Vacías</th>
-                            <th>Terneros Fallecidos (Parto)</th>
-                            <th>Tasa Mortalidad</th>
-                            <th>Efectividad Preñez</th>
-                            <th>Acción</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for v in vacas_metricas %}
-                        <tr class="fila-buscable" data-rfid="{{ v.codigo_rfid|upper }}" data-texto="{{ v.codigo_rfid|upper }} {{ v.raza|upper }} {{ v.estado_actual|upper }}" onclick="seleccionarBovinoPorRfid('{{ v.codigo_rfid }}')" style="cursor: pointer;" title="Haga clic para ver la ficha completa de esta vaca">
-                            <td><strong>{{ v.codigo_rfid }}</strong></td>
-                            <td>{{ v.raza }}</td>
-                            <td><span class="badge badge-neutral">{{ v.estado_actual }}</span></td>
-                            <td><strong>{{ v.total_inseminaciones }}</strong> servicios</td>
-                            <td><span class="badge">{{ v.preneces_exitosas }} exitosas</span></td>
-                            <td>{{ v.inseminaciones_vacias }}</td>
-                            <td>
-                                {% if v.mortinatos > 0 %}
-                                    <span class="badge badge-danger">{{ v.mortinatos }} fallecidos</span>
-                                {% else %}
-                                    0
-                                {% endif %}
-                            </td>
-                            <td>
-                                <strong style="{% if v.tasa_mortalidad > 0 %}color: #c62828;{% else %}color: #2e7d32;{% endif %}">
-                                    {{ v.tasa_mortalidad }}%
-                                </strong>
-                            </td>
-                            <td>
-                                <div style="font-weight: 700; color: var(--primary); font-size: 0.82rem;">{{ v.tasa_exito }}%</div>
-                                <div class="progress-track">
-                                    <div class="progress-fill" style="width: {{ v.tasa_exito }}%;"></div>
-                                </div>
-                            </td>
-                            <td onclick="event.stopPropagation();">
-                                <form method="POST" action="/rendimiento/" style="display:inline;" onsubmit="return confirm('¿Deshabilitar la vaca {{ v.codigo_rfid }}? (Permanecerá guardada en la base de datos)');">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="accion" value="deshabilitar_bovino">
-                                    <input type="hidden" name="bovino_id" value="{{ v.id }}">
-                                    <button type="submit" style="padding: 5px 10px; border-radius: 5px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: 1px solid #e5b8b8; background: #fff; color: #b71c1c;">Deshabilitar</button>
-                                </form>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="10" style="text-align: center; color: var(--text-muted);">No hay vacas registradas.</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- SECCIÓN 2: TOROS (MACHOS) -->
-        <div class="content-card" id="seccionToros">
-            <h2>Descripción y Rendimiento Genético de Toros (Machos)</h2>
-            <p class="sub">Cantidad de lotes y pajuelas extraídas de cada toro local y total de inseminaciones exitosas logradas con su semen.</p>
-            <div class="table-container">
-                <table id="tablaToros">
-                    <thead>
-                        <tr>
-                            <th>RFID Toro</th>
-                            <th>Raza</th>
-                            <th>Estado Actual</th>
-                            <th>Lotes Extraídos</th>
-                            <th>Pajuelas Extraídas (Stock / Total)</th>
-                            <th>Inseminaciones con su Semen</th>
-                            <th>Inseminaciones con Éxito</th>
-                            <th>Tasa de Éxito</th>
-                            <th>Acción</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for t in toros_metricas %}
-                        <tr class="fila-buscable" data-rfid="{{ t.codigo_rfid|upper }}" data-texto="{{ t.codigo_rfid|upper }} {{ t.raza|upper }} {{ t.estado_actual|upper }}" onclick="seleccionarBovinoPorRfid('{{ t.codigo_rfid }}')" style="cursor: pointer;" title="Haga clic para ver la ficha completa de este toro">
-                            <td><strong>{{ t.codigo_rfid }}</strong></td>
-                            <td>{{ t.raza }}</td>
-                            <td><span class="badge badge-neutral">{{ t.estado_actual }}</span></td>
-                            <td>{{ t.lotes_extraidos }} lotes</td>
-                            <td><strong>{{ t.stock_actual_pajuelas }} disp.</strong> / {{ t.pajuelas_extraidas_total }} extraídas</td>
-                            <td><strong>{{ t.inseminaciones_con_su_semen }}</strong> servicios</td>
-                            <td><span class="badge">{{ t.inseminaciones_exitosas }} preñeces</span></td>
-                            <td>
-                                <div style="font-weight: 700; color: var(--primary); font-size: 0.82rem;">{{ t.tasa_exito }}%</div>
-                                <div class="progress-track">
-                                    <div class="progress-fill" style="width: {{ t.tasa_exito }}%;"></div>
-                                </div>
-                            </td>
-                            <td onclick="event.stopPropagation();">
-                                <form method="POST" action="/rendimiento/" style="display:inline;" onsubmit="return confirm('¿Deshabilitar el toro {{ t.codigo_rfid }}? (Permanecerá guardado en la base de datos)');">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="accion" value="deshabilitar_bovino">
-                                    <input type="hidden" name="bovino_id" value="{{ t.id }}">
-                                    <button type="submit" style="padding: 5px 10px; border-radius: 5px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: 1px solid #e5b8b8; background: #fff; color: #b71c1c;">Deshabilitar</button>
-                                </form>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="9" style="text-align: center; color: var(--text-muted);">No hay toros registrados.</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- SECCIÓN 3: RENDIMIENTO DE PAJUELAS DE SEMEN -->
-        <div class="content-card" id="seccionPajuelas">
-            <h2>Efectividad y Éxito por Lote de Pajuelas de Semen</h2>
-            <p class="sub">Ranking de lotes de pajuelas según sus inseminaciones exitosas confirmadas en Diagnóstico de Preñez y stock restante.</p>
-            <div class="table-container">
-                <table id="tablaPajuelas">
-                    <thead>
-                        <tr>
-                            <th>Lote Pajuela</th>
-                            <th>Toro / Procedencia</th>
-                            <th>Stock Actual</th>
-                            <th>Inseminaciones Inyectadas</th>
-                            <th>Inseminaciones con Éxito</th>
-                            <th>Vacías</th>
-                            <th>Mortinatos</th>
-                            <th>Porcentaje de Éxito</th>
-                            <th>Acción</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for p in pajuelas_metricas %}
-                        <tr class="fila-buscable" data-texto="{{ p.lote_pajuela|upper }} {{ p.origen|upper }}">
-                            <td><strong>{{ p.lote_pajuela }}</strong></td>
-                            <td>{{ p.origen }}</td>
-                            <td>
-                                <span class="badge {% if p.stock <= 10 %}badge-danger{% endif %}">{{ p.stock }} unidades</span>
-                            </td>
-                            <td><strong>{{ p.usos }}</strong> inyectadas</td>
-                            <td><span class="badge">{{ p.exitos }} exitosas</span></td>
-                            <td>{{ p.vacias }}</td>
-                            <td>
-                                {% if p.mortinatos > 0 %}
-                                    <span class="badge badge-danger">{{ p.mortinatos }}</span>
-                                {% else %}
-                                    0
-                                {% endif %}
-                            </td>
-                            <td>
-                                <div style="font-weight: 700; color: var(--primary); font-size: 0.82rem;">{{ p.tasa_exito }}% ({{ p.exitos }}/{{ p.usos }})</div>
-                                <div class="progress-track">
-                                    <div class="progress-fill" style="width: {{ p.tasa_exito }}%;"></div>
-                                </div>
-                            </td>
-                            <td>
-                                <form method="POST" action="/rendimiento/" style="display:inline;" onsubmit="return confirm('¿Deshabilitar el lote {{ p.lote_pajuela }}? (Permanecerá guardado en la base de datos)');">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="accion" value="deshabilitar_pajuela">
-                                    <input type="hidden" name="pajuela_id" value="{{ p.id_pajuela }}">
-                                    <button type="submit" style="padding: 5px 10px; border-radius: 5px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: 1px solid #e5b8b8; background: #fff; color: #b71c1c;">Deshabilitar</button>
-                                </form>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="9" style="text-align: center; color: var(--text-muted);">No hay lotes de pajuelas registrados.</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+        <form id="fd-deshabilitar_bovino-bovino_id" method="POST" action="/rendimiento/" hidden>{% csrf_token %}<input type="hidden" name="accion" value="deshabilitar_bovino"><input type="hidden" name="bovino_id" data-campo-id></form>
+        <form id="fd-deshabilitar_pajuela-pajuela_id" method="POST" action="/rendimiento/" hidden>{% csrf_token %}<input type="hidden" name="accion" value="deshabilitar_pajuela"><input type="hidden" name="pajuela_id" data-campo-id></form>
     </main>
 
     <script>
         const bovinosMetricas = {{ bovinos_metricas_json|safe|default:"[]" }};
+        const MAPA_BOVINOS = {};
+        bovinosMetricas.forEach(function(b) { MAPA_BOVINOS[b.codigo_rfid] = b; });
 
-        function renderizarFichaIndividual(bov) {
-            const container = document.getElementById('fichaIndividualContainer');
-            if (!bov) {
-                container.style.display = 'none';
-                container.innerHTML = '';
-                return;
+        // Pestañas Vacas / Toros / Pajuelas + filtro instantáneo por tabla
+        (function() {
+            const conteos = {};
+            const SECCIONES = {
+                vacas: { cont: 'seccionVacas', sufijo: ['vaca', 'vacas'], hint: 'Haga clic en un animal para ver su ficha completa.' },
+                toros: { cont: 'seccionToros', sufijo: ['toro', 'toros'], hint: 'Haga clic en un animal para ver su ficha completa.' },
+                pajuelas: { cont: 'seccionPajuelas', sufijo: ['lote', 'lotes'], hint: 'Haga clic en un lote para ver su rendimiento.' }
+            };
+            let actual = 'vacas';
+            const contador = document.getElementById('rendCount');
+            function pintarConteo() {
+                const n = conteos[actual];
+                if (n === undefined) return;
+                const s = SECCIONES[actual].sufijo;
+                contador.textContent = n + ' ' + (n === 1 ? s[0] : s[1]);
             }
-
-            container.style.display = 'block';
-            if (bov.sexo === 'Hembra') {
-                container.innerHTML =
-                    '<div class="ficha-top">' +
-                        '<div>' +
-                            '<div class="ficha-title">Ficha de Vaca (Hembra) — RFID: ' + bov.codigo_rfid + '</div>' +
-                            '<div class="ficha-meta">Raza: <strong>' + bov.raza + '</strong> | Fecha de Nacimiento: <strong>' + bov.fecha_nacimiento + '</strong></div>' +
-                        '</div>' +
-                        '<span class="badge">' + bov.estado_actual + '</span>' +
-                    '</div>' +
-                    '<div class="ficha-metrics-grid">' +
-                        '<div class="ficha-metric-item">' +
-                            '<div class="m-label">Inseminaciones Recibidas</div>' +
-                            '<div class="m-val">' + bov.total_inseminaciones + ' servicios</div>' +
-                        '</div>' +
-                        '<div class="ficha-metric-item">' +
-                            '<div class="m-label">Preñeces Exitosas (Efectividad)</div>' +
-                            '<div class="m-val success">' + bov.preneces_exitosas + ' (' + bov.tasa_exito + '%)</div>' +
-                        '</div>' +
-                        '<div class="ficha-metric-item">' +
-                            '<div class="m-label">Tasa de Mortalidad en Parto</div>' +
-                            '<div class="m-val danger">' + bov.tasa_mortalidad + '%</div>' +
-                        '</div>' +
-                        '<div class="ficha-metric-item">' +
-                            '<div class="m-label">Terneros Fallecidos / Vivos</div>' +
-                            '<div class="m-val">' + bov.mortinatos + ' fallecidos / ' + bov.partos_vivos + ' vivos</div>' +
-                        '</div>' +
-                    '</div>';
-            } else {
-                container.innerHTML =
-                    '<div class="ficha-top">' +
-                        '<div>' +
-                            '<div class="ficha-title">Ficha de Toro (Macho) — RFID: ' + bov.codigo_rfid + '</div>' +
-                            '<div class="ficha-meta">Raza: <strong>' + bov.raza + '</strong> | Fecha de Nacimiento: <strong>' + bov.fecha_nacimiento + '</strong></div>' +
-                        '</div>' +
-                        '<span class="badge">' + bov.estado_actual + '</span>' +
-                    '</div>' +
-                    '<div class="ficha-metrics-grid">' +
-                        '<div class="ficha-metric-item">' +
-                            '<div class="m-label">Pajuelas Extraídas (Stock / Total)</div>' +
-                            '<div class="m-val">' + bov.stock_actual_pajuelas + ' disp. / ' + bov.pajuelas_extraidas_total + ' total</div>' +
-                        '</div>' +
-                        '<div class="ficha-metric-item">' +
-                            '<div class="m-label">Lotes de Semen Extraídos</div>' +
-                            '<div class="m-val">' + bov.lotes_extraidos + ' lotes</div>' +
-                        '</div>' +
-                        '<div class="ficha-metric-item">' +
-                            '<div class="m-label">Inseminaciones con su Semen</div>' +
-                            '<div class="m-val">' + bov.inseminaciones_con_su_semen + ' servicios</div>' +
-                        '</div>' +
-                        '<div class="ficha-metric-item">' +
-                            '<div class="m-label">Inseminaciones con Éxito</div>' +
-                            '<div class="m-val success">' + bov.inseminaciones_exitosas + ' (' + bov.tasa_exito + '%)</div>' +
-                        '</div>' +
-                    '</div>';
-            }
-        }
-
-        function ejecutarBusquedaRfid() {
-            const termino = (document.getElementById('inputBuscarRfid').value || '').trim().toUpperCase();
-            const filas = document.querySelectorAll('.fila-buscable');
-
-            filas.forEach(function(fila) {
-                const texto = fila.getAttribute('data-texto') || '';
-                const coincide = !termino || texto.indexOf(termino) !== -1;
-                fila.setAttribute('data-filtered-out', coincide ? '0' : '1');
-                fila.classList.toggle('fila-destacada', Boolean(termino && coincide));
+            [['vacas', '#tablaVacas', '#vacioVacas'], ['toros', '#tablaToros', '#vacioToros'], ['pajuelas', '#tablaPajuelasRend', '#vacioPajuelas']].forEach(function(cfg) {
+                const f = moncoFiltro({
+                    tabla: cfg[1], input: '#inputBuscarRfid', vacio: cfg[2],
+                    alFiltrar: function(n) { conteos[cfg[0]] = n; if (cfg[0] === actual) pintarConteo(); }
+                });
+                conteos[cfg[0]] = f ? f.filas.length : 0;
             });
-
-            if (window.refrescarPaginacionTablas) {
-                window.refrescarPaginacionTablas(true);
-            }
-
-            if (!termino) {
-                renderizarFichaIndividual(null);
-                document.getElementById('selectDirectoRfid').value = '';
-                return;
-            }
-
-            // Buscar coincidencia exacta o primera coincidencia parcial en bovinosMetricas
-            let encontrado = bovinosMetricas.find(function(b) {
-                return b.codigo_rfid.toUpperCase() === termino;
+            document.querySelectorAll('#rendSeg [data-sec]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    actual = btn.getAttribute('data-sec');
+                    document.querySelectorAll('#rendSeg [data-sec]').forEach(function(b) { b.classList.toggle('active', b === btn); });
+                    Object.keys(SECCIONES).forEach(function(k) {
+                        const el = document.getElementById(SECCIONES[k].cont);
+                        el.style.display = k === actual ? '' : 'none';
+                        if (k === actual) { el.classList.remove('dyn-in'); void el.offsetWidth; el.classList.add('dyn-in'); }
+                    });
+                    document.getElementById('rendHint').textContent = SECCIONES[actual].hint;
+                    pintarConteo();
+                });
             });
-            if (!encontrado) {
-                encontrado = bovinosMetricas.find(function(b) {
-                    return b.codigo_rfid.toUpperCase().indexOf(termino) !== -1;
+        })();
+
+        // Ficha completa en el panel lateral
+        (function() {
+            const E = moncoEscape, I = moncoIcon;
+            function detalle(lbl, val, cls, barra) {
+                return '<div class="mc-detail"><span>' + lbl + '</span><b class="' + (cls || '') + '">' + val + '</b>' +
+                    (barra !== undefined ? '<div class="progress-track"><div class="progress-fill" style="width:' + barra + '%;"></div></div>' : '') + '</div>';
+            }
+            function fichaBovino(tr, tabla) {
+                const b = MAPA_BOVINOS[tr.getAttribute('data-rfid')];
+                if (!b) return;
+                const hembra = b.sexo === 'Hembra';
+                let html =
+                    '<div class="mc-hero ' + (hembra ? '' : 'blue') + '"><span class="mc-hero-ico">' + (hembra ? '♀' : '♂') + '</span><div>' +
+                        '<strong>' + E(b.codigo_rfid) + '</strong>' +
+                        '<div class="chips"><span>' + E(b.sexo) + '</span><span>' + E(b.raza) + '</span><span>Nac. ' + E(b.fecha_nacimiento) + '</span><span class="solid">' + E(b.estado_actual) + '</span></div>' +
+                    '</div></div><div class="mc-detail-grid">';
+                if (hembra) {
+                    html += detalle('Efectividad de preñez', b.tasa_exito + '%', 'ok', b.tasa_exito) +
+                            detalle('Mortalidad en parto', b.tasa_mortalidad + '%', b.tasa_mortalidad > 0 ? 'bad' : 'ok') +
+                            detalle('Servicios recibidos', b.total_inseminaciones) +
+                            detalle('Preñeces exitosas', b.preneces_exitosas, 'ok') +
+                            detalle('Vacías', b.inseminaciones_vacias) +
+                            detalle('Terneros vivos / fallecidos', b.partos_vivos + ' / ' + b.mortinatos, b.mortinatos > 0 ? 'bad' : '');
+                } else {
+                    html += detalle('Tasa de éxito', b.tasa_exito + '%', 'ok', b.tasa_exito) +
+                            detalle('Lotes extraídos', b.lotes_extraidos) +
+                            detalle('Pajuelas disponibles', b.stock_actual_pajuelas + ' / ' + b.pajuelas_extraidas_total) +
+                            detalle('Servicios con su semen', b.inseminaciones_con_su_semen) +
+                            '<div class="mc-detail wide"><span>Preñeces logradas</span><b class="ok">' + b.inseminaciones_exitosas + '</b></div>';
+                }
+                html += '</div><div class="mc-drawer-actions">' +
+                    '<a class="btn-primary" href="/linaje/?consultar=' + E(b.id) + '">' + I('linaje') + 'Ver árbol genealógico</a>' +
+                    (hembra ? '<a class="mc-btn" href="/verificar/?bovino=' + E(b.id) + '">' + I('escudo') + 'Verificar compatibilidad</a>' : '') +
+                    '</div>';
+                moncoDrawer.abrir({
+                    etiqueta: hembra ? 'Ficha de vaca' : 'Ficha de toro', titulo: b.codigo_rfid, html: html,
+                    alCerrar: function() { moncoDesmarcarFilas(tabla); }
                 });
             }
+            moncoFilaClic('#tablaVacas', function(tr) { fichaBovino(tr, '#tablaVacas'); });
+            moncoFilaClic('#tablaToros', function(tr) { fichaBovino(tr, '#tablaToros'); });
 
-            renderizarFichaIndividual(encontrado || null);
-            if (encontrado) {
-                document.getElementById('selectDirectoRfid').value = encontrado.codigo_rfid;
-            }
-        }
-
-        function seleccionarDesdeDropdown() {
-            const val = document.getElementById('selectDirectoRfid').value;
-            document.getElementById('inputBuscarRfid').value = val;
-            ejecutarBusquedaRfid();
-        }
-
-        function seleccionarBovinoPorRfid(rfid) {
-            document.getElementById('inputBuscarRfid').value = rfid;
-            document.getElementById('selectDirectoRfid').value = rfid;
-            ejecutarBusquedaRfid();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function limpiarBusquedaRfid() {
-            document.getElementById('inputBuscarRfid').value = '';
-            document.getElementById('selectDirectoRfid').value = '';
-            ejecutarBusquedaRfid();
-        }
-
-        function mostrarSeccion(seccion) {
-            document.getElementById('tabBtnTodos').classList.toggle('active', seccion === 'todos');
-            document.getElementById('tabBtnVacas').classList.toggle('active', seccion === 'vacas');
-            document.getElementById('tabBtnToros').classList.toggle('active', seccion === 'toros');
-            document.getElementById('tabBtnPajuelas').classList.toggle('active', seccion === 'pajuelas');
-
-            document.getElementById('seccionVacas').style.display = (seccion === 'todos' || seccion === 'vacas') ? 'block' : 'none';
-            document.getElementById('seccionToros').style.display = (seccion === 'todos' || seccion === 'toros') ? 'block' : 'none';
-            document.getElementById('seccionPajuelas').style.display = (seccion === 'todos' || seccion === 'pajuelas') ? 'block' : 'none';
-        }
+            const pajuelasMetricas = {{ pajuelas_metricas_json|safe|default:"[]" }};
+            moncoFilaClic('#tablaPajuelasRend', function(tr) {
+                const p = pajuelasMetricas[parseInt(tr.getAttribute('data-idx'), 10)];
+                if (!p) return;
+                const critico = p.stock <= 10;
+                const html =
+                    '<div class="mc-hero ' + (p.tipo_origen === 'Importado' ? 'blue' : '') + '"><span class="mc-hero-ico">' + I('pajuelas') + '</span><div>' +
+                        '<strong>' + E(p.lote_pajuela) + '</strong>' +
+                        '<div class="chips"><span>' + E(p.origen) + '</span></div>' +
+                    '</div></div><div class="mc-detail-grid">' +
+                        detalle('Porcentaje de éxito', p.tasa_exito + '%', 'ok', p.tasa_exito) +
+                        detalle('Stock actual', p.stock + ' / ' + p.dosis_iniciales, critico ? 'bad' : '') +
+                        detalle('Servicios inyectados', p.usos) +
+                        detalle('Preñeces', p.exitos, 'ok') +
+                        detalle('Vacías', p.vacias) +
+                        detalle('Mortinatos', p.mortinatos, p.mortinatos > 0 ? 'bad' : '') +
+                        '<div class="mc-detail wide"><span>Pendientes de diagnóstico</span><b>' + p.pendientes + '</b></div>' +
+                    '</div><div class="mc-drawer-actions"><a class="mc-btn" href="/pajuelas/?q=' + encodeURIComponent(p.lote_pajuela) + '">' + I('pajuelas') + 'Ver en mantenedor de pajuelas</a></div>';
+                moncoDrawer.abrir({
+                    etiqueta: 'Rendimiento de lote', titulo: p.lote_pajuela, html: html,
+                    alCerrar: function() { moncoDesmarcarFilas('#tablaPajuelasRend'); }
+                });
+            });
+        })();
 
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
@@ -652,6 +585,28 @@
                     }
                 }
             } catch (e) {}
+        })();
+    </script>
+    <script>
+        (function() {
+            const input = document.getElementById('inputBuscarRfid');
+            window.moncoBotonEscanear(input, {
+                texto: 'Escanear', despuesDe: input.closest('.mc-search'),
+                titulo: 'Ver ficha por arete',
+                items: function() { return bovinosMetricas.map(function(b) { return { codigo: b.codigo_rfid, meta: b.raza + ' · ' + b.estado_actual, avatar: b.sexo === 'Macho' ? '♂' : '♀', ref: b }; }); },
+                // Abre la ficha completa del animal reconocido
+                alElegir: function(it) {
+                    const sec = it.ref.sexo === 'Macho' ? 'toros' : 'vacas';
+                    const tab = document.querySelector('#rendSeg [data-sec="' + sec + '"]');
+                    if (tab) tab.click();
+                    input.value = it.codigo;
+                    input.dispatchEvent(new Event('input'));
+                    setTimeout(function() {
+                        const fila = document.querySelector('#seccion' + (sec === 'toros' ? 'Toros' : 'Vacas') + ' tr[data-rfid="' + CSS.escape(it.codigo) + '"]');
+                        if (fila) fila.querySelector('td').click();
+                    }, 250);
+                }
+            });
         })();
     </script>
 </body>

@@ -3,246 +3,338 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agrícola Moncopulli - Panel de Control</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <title>Agrícola Moncopulli - Panel General</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    {% include "gestor_biologica_monco/_parcela_estilos.html" %}
     <style>
-        :root {
-            --primary: #0f4a29;
-            --primary-light: #1a6b3d;
-            --bg-color: #f8f9fa;
-            --card-bg: #ffffff;
-            --text-main: #333333;
-            --text-muted: #888888;
-            --border-color: #eaeaea;
-        }
-        
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { display: flex; height: 100vh; background-color: var(--bg-color); overflow: hidden; }
-        
-        /* Sidebar */
-        .sidebar {
-            width: 250px;
-            background-color: var(--primary);
-            color: white;
+        /* ---------- Portada con la pradera y las vacas ---------- */
+        .dash-hero {
+            position: relative;
             display: flex;
             flex-direction: column;
-            transition: transform 0.3s ease;
-            position: fixed;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 16px;
+            min-height: 178px;
+            margin-bottom: 22px;
+            padding: 26px 30px;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            border: 1px solid #cfe9d6;
+            background: linear-gradient(180deg, #cfeefe 0%, #e7f6fd 55%, #dcfce7 100%);
+            box-shadow: var(--shadow-soft);
+            animation: heroIn 0.7s var(--ease-out) both;
+        }
+        @keyframes heroIn { from { opacity: 0; transform: translateY(10px) scale(0.99); } to { opacity: 1; transform: none; } }
+        .dash-hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            background: linear-gradient(90deg, rgba(255,255,255,0.94) 0%, rgba(255,255,255,0.78) 32%, rgba(255,255,255,0) 58%);
+            pointer-events: none;
+        }
+        .hero-text, .dash-hero .quick-actions { position: relative; z-index: 2; }
+        .hero-scene {
+            position: absolute;
+            inset: 0;
+            width: 100%;
             height: 100%;
-            z-index: 1000;
-            transform: translateX(0);
+            z-index: 0;
         }
-        .sidebar.collapsed { transform: translateX(-100%); }
-        
-        .sidebar-header { padding: 25px 20px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; }
-        .sidebar-header h2 { font-size: 1.2rem; font-weight: 600; letter-spacing: 0.5px; }
-        
-        .menu-links { list-style: none; padding: 0 15px; flex-grow: 1; }
-        .menu-links li { margin-bottom: 10px; }
-        .menu-links a { color: white; text-decoration: none; display: block; padding: 12px 15px; border-radius: 6px; font-size: 0.95rem; transition: background 0.2s; }
-        .menu-links a:hover, .menu-links a.active { background-color: var(--primary-light); }
-        .logout { padding: 15px; margin-top: auto; border-top: 1px solid rgba(255,255,255,0.1); }
-        
-        /* Main Content */
-        .main-content {
-            flex-grow: 1;
-            padding: 20px 40px;
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-            margin-left: 250px;
-            transition: margin-left 0.3s ease;
+        .hero-scene .anim { transform-box: fill-box; }
+        .sun-rise { transform-origin: center; animation: sunRise 1.2s var(--ease-out) 0.2s both, sunGlow 4s ease-in-out 1.4s infinite; }
+        @keyframes sunRise { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+        @keyframes sunGlow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+        .sun-rays { transform-origin: center; animation: spin 40s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .cloud-a { animation: cloudIn 1.4s var(--ease-out) 0.3s both, floatCloud 11s ease-in-out 1.7s infinite; }
+        .cloud-b { animation: cloudIn 1.4s var(--ease-out) 0.45s both, floatCloud 14s ease-in-out 1.9s infinite reverse; }
+        @keyframes cloudIn { from { transform: translateX(-60px); opacity: 0; } to { transform: none; opacity: 1; } }
+        @keyframes floatCloud { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(22px); } }
+        .hill-1 { animation: hillUp 0.9s var(--ease-out) 0.05s both; }
+        .hill-2 { animation: hillUp 0.9s var(--ease-out) 0.15s both; }
+        .hill-3 { animation: hillUp 0.9s var(--ease-out) 0.25s both; }
+        @keyframes hillUp { from { transform: translateY(50px); } to { transform: none; } }
+        .fence-post { transform-origin: bottom; animation: postUp 0.45s var(--ease-spring) both; }
+        @keyframes postUp { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+        .fence-rail { transform-origin: left; animation: railIn 0.6s var(--ease-out) 1s both; }
+        @keyframes railIn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+        .cow-walk-1 { animation: cowWalk 1.6s var(--ease-out) 0.5s both; }
+        .cow-walk-2 { animation: cowWalk 1.9s var(--ease-out) 0.75s both; }
+        @keyframes cowWalk {
+            0% { transform: translateX(260px); }
+            20% { transform: translateX(200px) translateY(-1.5px); }
+            40% { transform: translateX(130px); }
+            60% { transform: translateX(70px) translateY(-1.5px); }
+            100% { transform: none; }
         }
-        .main-content.expanded { margin-left: 0; }
-        
-        /* Top Bar */
-        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid var(--border-color); }
-        .menu-toggle { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--primary); display: flex; align-items: center; gap: 15px; }
-        .user-status { display: flex; align-items: center; gap: 15px; font-size: 0.9rem; font-weight: 500; color: var(--text-main); }
-        .status-dot { width: 8px; height: 8px; background-color: #2e7d32; border-radius: 50%; display: inline-block; }
-        
-        /* KPIs */
-        .kpi-container { display: flex; gap: 15px; margin-bottom: 25px; flex-wrap: wrap; }
-        .kpi-card {
-            background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 20px 15px;
-            flex: 1;
-            min-width: 180px;
-            text-align: center;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        .cow-head-right { transform-origin: 15% 45%; animation: grazeR 4.5s ease-in-out 2.2s infinite; }
+        .cow-head-left { transform-origin: 85% 45%; animation: grazeL 5.2s ease-in-out 2.8s infinite; }
+        @keyframes grazeR { 0%, 100% { transform: rotate(0); } 40%, 60% { transform: rotate(9deg); } }
+        @keyframes grazeL { 0%, 100% { transform: rotate(0); } 40%, 60% { transform: rotate(-9deg); } }
+        .cow-tail { transform-origin: 100% 0%; animation: wagTail 1.6s ease-in-out infinite; }
+        @keyframes wagTail { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(14deg); } }
+        .grass { transform-origin: bottom; animation: sway 3s ease-in-out infinite; }
+        .grass:nth-of-type(2n) { animation-duration: 3.6s; animation-delay: -1s; }
+        .grass:nth-of-type(3n) { animation-duration: 4.2s; animation-delay: -2s; }
+        @keyframes sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+        .bird { animation: fly 16s linear infinite; }
+        .bird-2 { animation-duration: 21s; animation-delay: -8s; }
+        @keyframes fly { from { transform: translateX(-120px); } to { transform: translateX(1000px); } }
+        .bird path { transform-box: fill-box; transform-origin: center; animation: flap 0.5s ease-in-out infinite alternate; }
+        @keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(0.4); } }
+        /* Al pasar el mouse por una vaca: dice "¡Muu!" */
+        .cow-hit { cursor: pointer; pointer-events: all; }
+        .moo { opacity: 0; transform-box: fill-box; transform-origin: bottom center; transform: scale(0.4); transition: opacity 0.2s ease, transform 0.35s var(--ease-spring); }
+        .cow-hit:hover .moo { opacity: 1; transform: scale(1); }
+        .cow-hit:hover .cow-body-jump { animation: hop 0.45s ease; }
+        .cow-body-jump { transform-box: fill-box; }
+        @keyframes hop { 0%, 100% { transform: none; } 40% { transform: translateY(-5px); } }
+        @media (max-width: 900px) {
+            .dash-hero { padding: 20px 18px; min-height: 0; gap: 12px; }
+            .dash-hero::before { background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,255,255,0.75) 55%, rgba(255,255,255,0.15) 100%); }
+            .dash-hero h1 { font-size: 1.25rem; }
+            .hero-scene { opacity: 0.9; }
+            .quick-actions { width: 100%; }
+            .quick-btn { flex: 1 1 auto; justify-content: center; padding: 10px 12px; }
+            .chart-box .chart-header { flex-direction: column; align-items: stretch !important; }
+            .chart-controls { width: 100%; }
+            .monco-seg { flex: 1; }
+            .monco-seg-btn { flex: 1; }
+            .canvas-container { height: 190px; }
+            .recent-date { display: none; }
+            .chart-header { margin-bottom: 10px; }
+            .donut-wrap { height: 150px; }
+            .donut-center strong { font-size: 1.35rem; }
+            .donut-legend { margin-top: 10px; gap: 6px; }
+            .choice-group { margin-bottom: 10px; }
+            .choice-card { padding: 8px 10px; gap: 8px; }
+            .choice-card small { display: none; }
+            .choice-card .ico { width: 26px; height: 26px; }
+            .recent-list li { padding: 8px 4px; }
+            .dash-hero { margin-bottom: 12px; }
         }
-        .kpi-card h3 { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
-        .kpi-card .value { font-size: 2rem; font-weight: bold; color: var(--primary); }
-        .kpi-card .desc { font-size: 0.75rem; color: #a0a0a0; margin-top: 8px; }
-        
-        /* Charts */
-        .charts-container { display: grid; grid-template-columns: 1.2fr 1.2fr 0.85fr; gap: 18px; margin-bottom: 25px; }
-        .chart-box {
-            background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 18px 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
-            display: flex;
-            flex-direction: column;
-        }
-        .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; gap: 10px; }
-        .chart-header h3 { font-size: 0.96rem; color: var(--text-main); font-weight: 600; }
-        .chart-filter { padding: 6px 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 0.82rem; outline: none; background-color: #fff; cursor: pointer; }
-        .canvas-container { position: relative; height: 215px; width: 100%; }
-        
-        /* Bottom Layout */
-        .bottom-layout { display: grid; grid-template-columns: 1fr 1.45fr; gap: 22px; margin-bottom: 30px; align-items: start; }
-        .left-column { display: flex; flex-direction: column; gap: 18px; }
-        .right-column { display: flex; flex-direction: column; gap: 18px; }
-        .quick-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .btn-action {
-            background-color: var(--card-bg); border: 1px solid var(--border-color); color: var(--primary);
-            padding: 14px 12px; text-align: center; text-decoration: none; font-size: 0.9rem; font-weight: 600;
-            border-radius: 8px; transition: all 0.2s; cursor: pointer; display: flex; justify-content: center; align-items: center;
-        }
-        .btn-action:hover { background-color: var(--primary); color: white; }
-
-        .panel-card {
-            background-color: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 22px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
-        }
-        .panel-card h3 {
-            font-size: 1rem;
+        .dash-hero h1 {
+            font-size: 1.6rem;
+            font-weight: 800;
+            letter-spacing: -0.6px;
             color: var(--text-main);
-            font-weight: 600;
-            margin-bottom: 14px;
-            border-bottom: 1px solid #eee;
-            padding-bottom: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+            animation: fadeInUp 0.55s var(--ease-out) both;
         }
-        .panel-subtitle {
-            font-size: 0.78rem;
+        .dash-hero h1 .wave { display: inline-block; transform-origin: 70% 70%; animation: wave 2.2s ease-in-out 0.6s 2; }
+        @keyframes wave {
+            0%, 60%, 100% { transform: rotate(0); }
+            10%, 30% { transform: rotate(14deg); }
+            20% { transform: rotate(-8deg); }
+            40% { transform: rotate(-4deg); }
+            50% { transform: rotate(10deg); }
+        }
+        .dash-hero .fecha {
+            font-size: 0.86rem;
             color: var(--text-muted);
             font-weight: 500;
+            margin-top: 4px;
+            animation: fadeInUp 0.55s var(--ease-out) 0.08s both;
         }
-
-        /* Ficha descriptiva de Bovino (Vaca / Toro) */
-        .bovino-filter-bar {
-            display: flex;
+        .quick-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .quick-btn {
+            display: inline-flex;
+            align-items: center;
             gap: 8px;
-            margin-bottom: 12px;
+            padding: 9px 14px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            text-decoration: none;
+            color: var(--text-main);
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-soft);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.25s var(--ease-out), box-shadow 0.25s ease, border-color 0.25s ease, color 0.2s ease;
+            animation: fadeInUp 0.5s var(--ease-out) both;
         }
-        .bovino-type-btn {
-            flex: 1;
-            padding: 7px 10px;
-            border: 1px solid #cfe0d4;
-            background: #f4f8f5;
-            color: var(--primary);
-            border-radius: 6px;
-            font-size: 0.82rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.15s;
+        .quick-btn:nth-child(1) { animation-delay: 0.12s; }
+        .quick-btn:nth-child(2) { animation-delay: 0.18s; }
+        .quick-btn:nth-child(3) { animation-delay: 0.24s; }
+        .quick-btn svg { width: 16px; height: 16px; color: var(--primary); transition: transform 0.35s var(--ease-spring); }
+        .quick-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); border-color: #bbf7d0; color: var(--primary); }
+        .quick-btn:hover svg { transform: scale(1.18) rotate(-6deg); }
+        .quick-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .quick-btn.primary svg { color: #bbf7d0; }
+        .quick-btn.primary:hover { background: var(--primary-light); color: #fff; }
+
+        /* ---------- Gráficos ---------- */
+        .charts-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 18px;
+            margin-bottom: 22px;
         }
-        .bovino-type-btn.active {
-            background: var(--primary);
-            color: #fff;
-            border-color: var(--primary);
-        }
-        .bovino-detail-card {
-            background: #f8fbf9;
-            border: 1px solid #dce8df;
-            border-radius: 8px;
-            padding: 16px;
-            margin-top: 12px;
-        }
-        .bovino-meta-header {
+        .chart-box { display: flex; flex-direction: column; padding: 22px 24px !important; }
+        .chart-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding-bottom: 10px;
-            margin-bottom: 12px;
-            border-bottom: 1px dashed #cfe0d4;
-        }
-        .bovino-rfid-title {
-            font-size: 1.05rem;
-            font-weight: 700;
-            color: var(--primary);
-        }
-        .bovino-stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
+            margin-bottom: 18px;
             gap: 10px;
+            flex-wrap: wrap;
         }
-        .stat-mini-box {
-            background: #ffffff;
-            border: 1px solid #e3ece5;
-            border-radius: 6px;
-            padding: 10px 12px;
-        }
-        .stat-mini-box .lbl {
-            font-size: 0.74rem;
-            color: #6b7c70;
-            text-transform: uppercase;
+        .chart-header h3 { font-size: 0.98rem; }
+        .chart-header .chart-sub { font-size: 0.78rem; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
+        .chart-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .chart-filter {
+            padding: 7px 10px;
+            font-size: 0.8rem;
             font-weight: 600;
-            margin-bottom: 4px;
+            cursor: pointer;
+            color: var(--text-main);
         }
-        .stat-mini-box .val {
-            font-size: 1.2rem;
+        .monco-seg {
+            display: inline-flex;
+            position: relative;
+            background: #eef2ef;
+            border-radius: 10px;
+            padding: 3px;
+        }
+        .monco-seg-pill {
+            position: absolute;
+            top: 3px;
+            bottom: 3px;
+            left: 3px;
+            border-radius: 8px;
+            background: #ffffff;
+            box-shadow: 0 1px 3px rgba(16,24,20,0.12);
+            transition: transform 0.4s var(--ease-out), width 0.4s var(--ease-out);
+            z-index: 0;
+        }
+        .monco-seg-btn {
+            position: relative;
+            z-index: 1;
+            border: none;
+            background: transparent;
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-radius: 8px;
+            transition: color 0.25s ease;
+        }
+        .monco-seg-btn.active { color: var(--primary); }
+        .monco-seg-btn[data-serie="mortalidad"].active { color: var(--danger); }
+        .canvas-container { position: relative; height: 250px; width: 100%; }
+
+        .donut-wrap { position: relative; height: 210px; display: flex; justify-content: center; }
+        .donut-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .donut-center strong { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.6px; color: var(--text-main); line-height: 1; }
+        .donut-center span { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 4px; }
+        .donut-legend { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+        .donut-legend-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.86rem; font-weight: 600; }
+        .donut-legend-row .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 8px; }
+        .donut-legend-row .num { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+        /* ---------- Parte inferior ---------- */
+        .bottom-layout { display: grid; grid-template-columns: 1fr 1.35fr; gap: 18px; align-items: start; }
+        .panel-card { padding: 22px 24px !important; }
+        .panel-card h3 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .panel-card h3 a {
+            font-size: 0.78rem;
             font-weight: 700;
             color: var(--primary);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: gap 0.25s var(--ease-out);
         }
-        .stat-mini-box .val.danger { color: #c62828; }
-        .stat-mini-box .val.success { color: #2e7d32; }
+        .panel-card h3 a:hover { gap: 8px; }
 
-        /* Tabla de Éxito de Pajuelas */
-        .pajuela-table {
-            width: 100%;
-            border-collapse: collapse;
+        /* Registro rápido con tarjetas de elección */
+        .choice-group { margin-bottom: 14px; }
+        .choice-label { display: block; font-size: 0.74rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; }
+        .choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .choice-row input { position: absolute; opacity: 0; pointer-events: none; }
+        .choice-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 12px;
+            border-radius: 11px;
+            border: 1.5px solid var(--border-color);
+            background: #fff;
+            cursor: pointer;
             font-size: 0.86rem;
-        }
-        .pajuela-table th, .pajuela-table td {
-            padding: 11px 10px;
-            text-align: left;
-            border-bottom: 1px solid #edf2ee;
-        }
-        .pajuela-table th {
-            background: #f6faf7;
-            color: #5c6f62;
-            font-size: 0.74rem;
-            text-transform: uppercase;
             font-weight: 700;
+            color: var(--text-main);
+            transition: border-color 0.2s ease, background 0.2s ease, transform 0.25s var(--ease-out), box-shadow 0.25s ease;
+            user-select: none;
         }
-        .progress-track {
-            width: 100%;
-            height: 7px;
-            background: #e9efeb;
-            border-radius: 4px;
-            overflow: hidden;
-            margin-top: 4px;
+        .choice-card small { display: block; font-size: 0.72rem; font-weight: 500; color: var(--text-muted); }
+        .choice-card:hover { border-color: #bbf7d0; transform: translateY(-1px); }
+        .choice-card .ico {
+            width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+            background: #f1f4f2; color: var(--text-muted);
+            display: inline-flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 0.95rem;
+            transition: background 0.25s ease, color 0.25s ease, transform 0.4s var(--ease-spring);
         }
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #1a6b3d, #2e7d32);
-            border-radius: 4px;
+        .choice-row input:checked + .choice-card {
+            border-color: #22c55e;
+            background: var(--meadow-soft);
+            box-shadow: 0 0 0 3px rgba(34,197,94,0.12);
         }
-        
+        .choice-row input:checked + .choice-card .ico { background: var(--primary); color: #fff; transform: scale(1.08) rotate(-6deg); }
+        .choice-row input:focus-visible + .choice-card { outline: 2px solid #22c55e; outline-offset: 2px; }
+        .btn-continuar { width: 100%; padding: 12px; font-size: 0.92rem; margin-top: 4px; border: none; }
+        .btn-continuar svg { width: 16px; height: 16px; transition: transform 0.3s var(--ease-out); }
+        .btn-continuar:hover svg { transform: translateX(4px); }
+
+        /* Lista de últimos registros */
         .recent-list { list-style: none; }
-        .recent-list li { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; padding: 10px 0; border-bottom: 1px dashed #eee; }
-        .recent-list li:last-child { border-bottom: none; }
-        .recent-list span.id-text { font-weight: 600; color: var(--text-main); }
-        .badge { padding: 4px 10px; border-radius: 12px; font-size: 0.72rem; font-weight: 600; background-color: #e8f5e9; color: #2e7d32; }
-        .badge-danger { background-color: #ffebee; color: #c62828; }
+        .recent-list li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 8px;
+            border-radius: 10px;
+            transition: background 0.2s ease, transform 0.25s var(--ease-out);
+            animation: slideInLeft 0.45s var(--ease-out) both;
+        }
+        .recent-list li:hover { background: var(--surface-2); transform: translateX(3px); }
+        .recent-list li + li { border-top: 1px solid #f0f3f1; }
+        .recent-avatar {
+            width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 0.95rem; font-weight: 800;
+            background: var(--meadow-soft); color: var(--primary);
+        }
+        .recent-avatar.macho { background: #eff6ff; color: #1d4ed8; }
+        .recent-main { flex: 1; min-width: 0; }
+        .recent-main .id-text { display: block; font-weight: 700; font-size: 0.87rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .recent-main small { display: block; font-size: 0.76rem; color: var(--text-muted); margin-top: 1px; }
+        .recent-date { font-size: 0.75rem; color: var(--text-faint); font-weight: 600; white-space: nowrap; }
+        .empty-state { text-align: center; padding: 26px 10px; color: var(--text-muted); font-size: 0.88rem; }
 
         @media (max-width: 1150px) {
-            .charts-container { grid-template-columns: 1fr; }
-            .bottom-layout { grid-template-columns: 1fr; }
+            .charts-container, .bottom-layout { grid-template-columns: 1fr; }
         }
     </style>
-    {% include "gestor_biologica_monco/_parcela_estilos.html" %}
 </head>
 <body>
 
@@ -270,145 +362,265 @@
 
     <!-- Contenido Principal -->
     <main class="main-content" id="mainContent">
-        
+
         <div class="top-bar">
             <button class="menu-toggle" onclick="toggleSidebar()">
-                &#9776; <span style="font-size: 1.2rem; font-weight: 600; color: #333; margin-left: 10px;">Dashboard Principal</span>
+                &#9776; <span>Panel General</span>
             </button>
             <div class="user-status">
-                <span class="status-dot"></span> Sincronizado | {{ user.username|default:"Administrador" }}
+                <span class="status-dot"></span> {{ user.username|default:"Administrador" }}
             </div>
         </div>
 
         {% include "gestor_biologica_monco/_parcela_decoracion.html" %}
 
+        <section class="dash-hero">
+            <!-- Escena animada: sol, nubes, pájaros, colinas, cerco y vacas pastando -->
+            <svg class="hero-scene" viewBox="0 0 1000 180" preserveAspectRatio="xMaxYMax slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <g transform="translate(905 42)">
+                    <g class="anim sun-rise">
+                        <g class="anim sun-rays" stroke="#fde047" stroke-width="3" stroke-linecap="round" opacity="0.7">
+                            <line x1="0" y1="-34" x2="0" y2="-28"/><line x1="0" y1="34" x2="0" y2="28"/>
+                            <line x1="-34" y1="0" x2="-28" y2="0"/><line x1="34" y1="0" x2="28" y2="0"/>
+                            <line x1="-24" y1="-24" x2="-20" y2="-20"/><line x1="24" y1="24" x2="20" y2="20"/>
+                            <line x1="-24" y1="24" x2="-20" y2="20"/><line x1="24" y1="-24" x2="20" y2="-20"/>
+                        </g>
+                        <circle r="22" fill="#fde047" opacity="0.45"/>
+                        <circle r="15" fill="#facc15"/>
+                    </g>
+                </g>
+                <g class="anim cloud-a" fill="#ffffff" opacity="0.92">
+                    <ellipse cx="560" cy="36" rx="28" ry="11"/><ellipse cx="580" cy="30" rx="19" ry="13"/><ellipse cx="543" cy="33" rx="15" ry="9"/>
+                </g>
+                <g class="anim cloud-b" fill="#ffffff" opacity="0.85">
+                    <ellipse cx="770" cy="26" rx="22" ry="9"/><ellipse cx="787" cy="22" rx="16" ry="10"/>
+                </g>
+                <g class="bird" fill="none" stroke="#475569" stroke-width="1.6" stroke-linecap="round">
+                    <path d="M0,40 q5,-5 10,0 q5,-5 10,0"/>
+                </g>
+                <g class="bird bird-2" fill="none" stroke="#64748b" stroke-width="1.3" stroke-linecap="round">
+                    <path d="M0,60 q4,-4 8,0 q4,-4 8,0"/>
+                </g>
+
+                <path class="anim hill-1" d="M300,130 Q520,82 720,108 T1000,92 L1000,180 L300,180 Z" fill="#86efac" opacity="0.8"/>
+                <path class="anim hill-2" d="M420,145 Q660,98 1000,118 L1000,180 L420,180 Z" fill="#4ade80"/>
+                <path class="anim hill-3" d="M250,160 Q620,128 1000,150 L1000,180 L250,180 Z" fill="#22c55e"/>
+
+                <g stroke="#78350f" stroke-linecap="round" opacity="0.8">
+                    <line class="anim fence-post" style="animation-delay:.7s" x1="520" y1="118" x2="520" y2="146" stroke-width="3"/>
+                    <line class="anim fence-post" style="animation-delay:.78s" x1="556" y1="116" x2="556" y2="144" stroke-width="3"/>
+                    <line class="anim fence-post" style="animation-delay:.86s" x1="592" y1="115" x2="592" y2="143" stroke-width="3"/>
+                    <line class="anim fence-post" style="animation-delay:.94s" x1="628" y1="116" x2="628" y2="144" stroke-width="3"/>
+                    <line class="anim fence-rail" x1="514" y1="124" x2="634" y2="122" stroke-width="2"/>
+                    <line class="anim fence-rail" style="animation-delay:1.1s" x1="514" y1="134" x2="634" y2="132" stroke-width="2"/>
+                </g>
+
+                <g fill="none" stroke="#15803d" stroke-width="1.8" stroke-linecap="round">
+                    <g transform="translate(470 174)"><g class="anim grass"><path d="M-6,0 q0,-6 -5,-10"/><path d="M-2,0 q-1,-9 -3,-15"/><path d="M2,0 q1,-8 4,-13"/><path d="M6,0 q1,-5 6,-8"/></g></g>
+                    <g transform="translate(655 176)"><g class="anim grass"><path d="M-6,0 q0,-6 -5,-10"/><path d="M-2,0 q-1,-9 -3,-15"/><path d="M2,0 q1,-8 4,-13"/><path d="M6,0 q1,-5 6,-8"/></g></g>
+                    <g transform="translate(780 175)"><g class="anim grass"><path d="M-6,0 q0,-6 -5,-10"/><path d="M-2,0 q-1,-9 -3,-15"/><path d="M2,0 q1,-8 4,-13"/><path d="M6,0 q1,-5 6,-8"/></g></g>
+                    <g transform="translate(950 176)"><g class="anim grass"><path d="M-6,0 q0,-6 -5,-10"/><path d="M-2,0 q-1,-9 -3,-15"/><path d="M2,0 q1,-8 4,-13"/><path d="M6,0 q1,-5 6,-8"/></g></g>
+                </g>
+
+                <!-- Vaca Holstein -->
+                <g transform="translate(680 92) scale(1.25)">
+                    <g class="anim cow-walk-1">
+                        <g class="cow-hit">
+                            <g class="anim cow-body-jump">
+                                <rect x="8" y="28" width="4" height="14" rx="1.5" fill="#f8fafc"/>
+                                <rect x="15" y="28" width="4" height="13" rx="1.5" fill="#cbd5e1"/>
+                                <rect x="34" y="28" width="4" height="14" rx="1.5" fill="#f8fafc"/>
+                                <rect x="41" y="28" width="4" height="13" rx="1.5" fill="#cbd5e1"/>
+                                <rect x="5" y="10" width="44" height="22" rx="9" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/>
+                                <path d="M14,11 Q22,12 20,21 Q13,23 11,16 Z" fill="#1e293b"/>
+                                <path d="M31,12 Q40,14 38,24 Q29,25 30,17 Z" fill="#1e293b"/>
+                                <ellipse cx="22" cy="31" rx="5" ry="3" fill="#fda4af"/>
+                                <path class="anim cow-tail" d="M5,15 Q-2,22 0,29" stroke="#1e293b" stroke-width="1.6" fill="none"/>
+                                <g class="anim cow-head-right">
+                                    <path d="M40,11 L49,8 L49,22 L40,22 Z" fill="#ffffff"/>
+                                    <rect x="42" y="7" width="17" height="13" rx="5" fill="#ffffff" stroke="#1e293b" stroke-width="1.2"/>
+                                    <rect x="53" y="13" width="8" height="7" rx="3" fill="#fda4af"/>
+                                    <circle cx="51" cy="11" r="1.5" fill="#1e293b"/>
+                                    <ellipse cx="44" cy="7" rx="3" ry="1.8" fill="#1e293b"/>
+                                </g>
+                            </g>
+                            <g class="moo">
+                                <rect x="40" y="-22" width="44" height="20" rx="10" fill="#ffffff" stroke="#22c55e" stroke-width="1.5"/>
+                                <text x="62" y="-8" text-anchor="middle" font-size="10" font-weight="800" fill="#166534">¡Muu!</text>
+                            </g>
+                        </g>
+                    </g>
+                </g>
+
+                <!-- Vaca Hereford -->
+                <g transform="translate(838 104) scale(1.08)">
+                    <g class="anim cow-walk-2">
+                        <g class="cow-hit">
+                            <g class="anim cow-body-jump">
+                                <rect x="10" y="28" width="4" height="13" rx="1.5" fill="#7c2d12"/>
+                                <rect x="17" y="28" width="4" height="12" rx="1.5" fill="#7c2d12"/>
+                                <rect x="36" y="28" width="4" height="13" rx="1.5" fill="#7c2d12"/>
+                                <rect x="42" y="28" width="4" height="12" rx="1.5" fill="#7c2d12"/>
+                                <rect x="8" y="10" width="42" height="21" rx="8" fill="#9a3412" stroke="#431407" stroke-width="1.2"/>
+                                <path d="M22,11 Q30,13 28,22 Q20,22 21,15 Z" fill="#fef3c7"/>
+                                <path class="anim cow-tail" style="animation-delay:-.6s" d="M50,15 Q57,22 55,29" stroke="#431407" stroke-width="1.6" fill="none"/>
+                                <g class="anim cow-head-left">
+                                    <path d="M8,11 L15,11 L15,23 L8,22 Z" fill="#9a3412"/>
+                                    <rect x="-2" y="8" width="15" height="12" rx="4.5" fill="#fef3c7" stroke="#431407" stroke-width="1.2"/>
+                                    <rect x="-6" y="13" width="7" height="6" rx="2.5" fill="#fda4af"/>
+                                    <circle cx="4" cy="12" r="1.4" fill="#1e293b"/>
+                                </g>
+                            </g>
+                            <g class="moo">
+                                <rect x="-30" y="-22" width="44" height="20" rx="10" fill="#ffffff" stroke="#22c55e" stroke-width="1.5"/>
+                                <text x="-8" y="-8" text-anchor="middle" font-size="10" font-weight="800" fill="#166534">¡Muu!</text>
+                            </g>
+                        </g>
+                    </g>
+                </g>
+            </svg>
+
+            <div class="hero-text">
+                <h1>Hola{% if usuario_nombre_activo %}, {{ usuario_nombre_activo }}{% endif %} <span class="wave">👋</span></h1>
+                <div class="fecha" id="fechaHoy"></div>
+            </div>
+            <div class="quick-actions">
+                <a href="/inseminacion/masiva/" class="quick-btn primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3a2.4 2.4 0 0 1-3.4 0l-.6-.6a2.4 2.4 0 0 1 0-3.4L15 5"/><path d="m9 11 4 4"/><path d="m5 19-3 3"/></svg>
+                    Inyección masiva
+                </a>
+                <a href="/linaje/" class="quick-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M6 7.5v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-2"/><path d="M12 12.5v4"/></svg>
+                    Linaje
+                </a>
+                <a href="/informes/" class="quick-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+                    Reporte Excel
+                </a>
+            </div>
+        </section>
+
         <div class="kpi-container">
             <div class="kpi-card">
-                <h3>Bovinos Registrados</h3>
+                <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8c0-2 1-4 3-4l2 2h6l2-2c2 0 3 2 3 4"/><path d="M6 8v6a6 6 0 0 0 12 0V8"/><path d="M10 17.5h4"/></svg></span>
+                <h3>Bovinos</h3>
                 <div class="value">{{ total_bovinos|default:"0" }}</div>
                 <div class="desc">Activos en sistema</div>
             </div>
             <div class="kpi-card">
+                <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4"/><path d="m17 7 3-3"/><path d="M19 9 8.7 19.3a2.4 2.4 0 0 1-3.4 0l-.6-.6a2.4 2.4 0 0 1 0-3.4L15 5"/><path d="m9 11 4 4"/></svg></span>
                 <h3>Inseminaciones</h3>
                 <div class="value">{{ total_inseminaciones|default:"0" }}</div>
                 <div class="desc">Mes actual</div>
             </div>
             <div class="kpi-card">
-                <h3>Vacas Paridas</h3>
+                <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.5-7 11-7 11z"/></svg></span>
+                <h3>Vacas paridas</h3>
                 <div class="value">{{ total_paridas|default:"0" }}</div>
                 <div class="desc">Año en curso</div>
             </div>
-            <div class="kpi-card" style="border-bottom: 3px solid #d32f2f;">
-                <h3>Alertas Consanguinidad</h3>
-                <div class="value" style="color: #d32f2f;">{{ total_alertas|default:"0" }}</div>
+            <div class="kpi-card kpi-danger">
+                <span class="kpi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+                <h3>Alertas consanguinidad</h3>
+                <div class="value">{{ total_alertas|default:"0" }}</div>
                 <div class="desc">Incidentes registrados</div>
             </div>
         </div>
 
-        <!-- Fila de Gráficos: Mortalidad Neonatal, Curva de Nacimientos y Proporción por Sexo -->
+        <!-- Gráficos: Partos (nacimientos / mortalidad) + Proporción por sexo -->
         <div class="charts-container">
             <div class="chart-box">
                 <div class="chart-header">
-                    <h3>Mortalidad Neonatal (Parto)</h3>
-                    <select class="chart-filter" id="filtroMortalidad" onchange="actualizarGraficoMortalidad()">
-                        <option value="dia">Por Día (Últimos 7 días)</option>
-                        <option value="mes" selected>Por Mes (Año actual)</option>
-                        <option value="ano">Por Año (Últimos 5 años)</option>
-                    </select>
+                    <div>
+                        <h3>Partos</h3>
+                        <div class="chart-sub" id="chartPartosSub">Nacimientos vivos registrados</div>
+                    </div>
+                    <div class="chart-controls">
+                        <div class="monco-seg" id="segSerie">
+                            <span class="monco-seg-pill"></span>
+                            <button type="button" class="monco-seg-btn active" data-serie="nacimientos">Nacimientos</button>
+                            <button type="button" class="monco-seg-btn" data-serie="mortalidad">Mortalidad</button>
+                        </div>
+                        <select class="chart-filter" id="filtroPeriodo" aria-label="Periodo">
+                            <option value="dia">7 días</option>
+                            <option value="mes" selected>Este año</option>
+                            <option value="ano">5 años</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="canvas-container">
-                    <canvas id="chartMortalidad"></canvas>
+                    <canvas id="chartPartos"></canvas>
                 </div>
             </div>
 
             <div class="chart-box">
                 <div class="chart-header">
-                    <h3>Curva de Nacimientos Vivos</h3>
-                    <select class="chart-filter" id="filtroTiempo" onchange="actualizarGraficoNacimientos()">
-                        <option value="dia">Por Día (Últimos 7 días)</option>
-                        <option value="mes" selected>Por Mes (Año actual)</option>
-                        <option value="ano">Por Año (Últimos 5 años)</option>
-                    </select>
+                    <div>
+                        <h3>Proporción por sexo</h3>
+                        <div class="chart-sub">Ganado activo</div>
+                    </div>
                 </div>
-                <div class="canvas-container">
-                    <canvas id="chartNacimientos"></canvas>
-                </div>
-            </div>
-
-            <div class="chart-box">
-                <div class="chart-header">
-                    <h3>Proporción por Sexo</h3>
-                </div>
-                <div class="canvas-container" style="display: flex; justify-content: center; height: 205px;">
+                <div class="donut-wrap">
                     <canvas id="chartSexo"></canvas>
+                    <div class="donut-center"><strong id="donutTotal" data-countup>0</strong><span>Total</span></div>
+                </div>
+                <div class="donut-legend">
+                    <div class="donut-legend-row"><span><span class="dot" style="background:#166534"></span>Hembras</span><span class="num" id="legHembras">0</span></div>
+                    <div class="donut-legend-row"><span><span class="dot" style="background:#86efac"></span>Machos</span><span class="num" id="legMachos">0</span></div>
                 </div>
             </div>
         </div>
 
         <div class="bottom-layout">
-            <!-- COLUMNA IZQUIERDA: Registro Rápido + Accesos Directos -->
-            <div class="left-column">
-                <!-- Módulo de registro rápido -->
-                <div class="panel-card">
-                    <h3>Agregar Nuevo Bovino</h3>
-                    <form action="/bovino/nuevo/" method="GET" style="display: flex; flex-direction: column; gap: 12px;">
-                        <div>
-                            <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: var(--text-main);">Clasificación del Animal</label>
-                            <select name="sexo" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem; outline: none; background-color: #fff;" required>
-                                <option value="">-- Seleccione tipo --</option>
-                                <option value="Hembra">Vaca (Hembra)</option>
-                                <option value="Macho">Toro (Macho)</option>
-                            </select>
+            <!-- Registro rápido -->
+            <div class="panel-card mc-colapsable">
+                <h3>Nuevo bovino</h3>
+                <form action="/bovino/nuevo/" method="GET">
+                    <div class="choice-group">
+                        <span class="choice-label">Tipo</span>
+                        <div class="choice-row">
+                            <label><input type="radio" name="sexo" value="Hembra" required checked><span class="choice-card"><span class="ico">♀</span><span>Vaca<small>Hembra</small></span></span></label>
+                            <label><input type="radio" name="sexo" value="Macho"><span class="choice-card"><span class="ico">♂</span><span>Toro<small>Macho</small></span></span></label>
                         </div>
-
-                        <div>
-                            <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: var(--text-main);">Trazabilidad Genética</label>
-                            <select name="linaje" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem; outline: none; background-color: #fff;" required>
-                                <option value="">-- Opciones de linaje --</option>
-                                <option value="si">Asignar Linaje (Madre/Padre)</option>
-                                <option value="no">Sin Linaje (Registro Base)</option>
-                            </select>
+                    </div>
+                    <div class="choice-group">
+                        <span class="choice-label">Linaje</span>
+                        <div class="choice-row">
+                            <label><input type="radio" name="linaje" value="si" required checked><span class="choice-card"><span class="ico">⑂</span><span>Con linaje<small>Madre / padre</small></span></span></label>
+                            <label><input type="radio" name="linaje" value="no"><span class="choice-card"><span class="ico">○</span><span>Sin linaje<small>Registro base</small></span></span></label>
                         </div>
-
-                        <div>
-                            <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: var(--text-main);">Modalidad de Ingreso</label>
-                            <select name="modo" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem; outline: none; background-color: #fff;">
-                                <option value="individual">Registro Individual (1 Animal)</option>
-                                <option value="masivo">Ingreso Masivo por Escaneo RFID (Múltiples Vacas)</option>
-                            </select>
+                    </div>
+                    <div class="choice-group">
+                        <span class="choice-label">Modalidad</span>
+                        <div class="choice-row">
+                            <label><input type="radio" name="modo" value="individual" checked><span class="choice-card"><span class="ico">1</span><span>Individual<small>Un animal</small></span></span></label>
+                            <label><input type="radio" name="modo" value="masivo"><span class="choice-card"><span class="ico">≡</span><span>Masivo<small>Escaneo RFID</small></span></span></label>
                         </div>
-
-                        <button type="submit" style="background-color: var(--primary); color: white; padding: 12px; border: none; border-radius: 6px; font-size: 0.95rem; font-weight: 600; cursor: pointer; margin-top: 5px; transition: background 0.2s;" onmouseover="this.style.backgroundColor='var(--primary-light)'" onmouseout="this.style.backgroundColor='var(--primary)'">
-                            Continuar Registro
-                        </button>
-                    </form>
-                </div>
-
-                <div class="quick-actions-row" style="grid-template-columns: repeat(3, 1fr);">
-                    <a href="/inseminacion/masiva/" class="btn-action" style="background-color: #1565c0; color: white;">Inyección Masiva RFID</a>
-                    <a href="/linaje/" class="btn-action" style="background-color: var(--primary); color: white;">Consultar Linaje Sanguíneo</a>
-                    <a href="/informes/" class="btn-action">Generar Reporte Excel</a>
-                </div>
+                    </div>
+                    <button type="submit" class="btn-primary btn-continuar">
+                        Continuar
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </button>
+                </form>
             </div>
-            
-            <!-- COLUMNA DERECHA: Últimos Registros RFID -->
-            <div class="right-column">
-                <div class="panel-card">
-                    <h3>Últimos Registros RFID</h3>
-                    <ul class="recent-list">
-                        {% for ingreso in ultimos_ingresos %}
-                        <li>
-                            <span class="id-text">ID: {{ ingreso.codigo_rfid }}</span> 
-                            <span style="color:var(--text-muted);">{{ ingreso.sexo }} - {{ ingreso.estado_actual }}</span>
-                            <span class="badge">{{ ingreso.fecha_nacimiento|date:"d M Y" }}</span>
-                        </li>
-                        {% empty %}
-                        <li>
-                            <span class="id-text">Sin registros recientes</span> 
-                        </li>
-                        {% endfor %}
-                    </ul>
-                </div>
+
+            <!-- Últimos registros -->
+            <div class="panel-card">
+                <h3>Últimos registros RFID {% if puede_rendimiento %}<a href="/rendimiento/">Ver todos <span aria-hidden="true">→</span></a>{% endif %}</h3>
+                <ul class="recent-list">
+                    {% for ingreso in ultimos_ingresos|slice:":6" %}
+                    <li style="animation-delay: {{ forloop.counter0 }}00ms;">
+                        <span class="recent-avatar {% if ingreso.sexo == 'Macho' %}macho{% endif %}">{% if ingreso.sexo == 'Macho' %}♂{% else %}♀{% endif %}</span>
+                        <span class="recent-main">
+                            <span class="id-text">{{ ingreso.codigo_rfid }}</span>
+                            <small>{{ ingreso.sexo }} · {{ ingreso.estado_actual }}</small>
+                        </span>
+                        <span class="recent-date">{{ ingreso.fecha_nacimiento|date:"d M Y" }}</span>
+                    </li>
+                    {% empty %}
+                    <li class="empty-state">Aún no hay registros recientes.</li>
+                    {% endfor %}
+                </ul>
             </div>
         </div>
 
@@ -438,102 +650,163 @@
             } catch (e) {}
         })();
 
+        // Fecha de hoy en el saludo
+        (function() {
+            const el = document.getElementById('fechaHoy');
+            if (!el) return;
+            try {
+                const f = new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                el.textContent = f.charAt(0).toUpperCase() + f.slice(1);
+            } catch (e) {}
+        })();
+
         // Series dinámicas para Día, Mes y Año
         const chartSeries = {{ chart_series_json|safe|default:"{}" }};
         const dataSexos = {{ chart_data_sexos|safe|default:"[0, 0]" }};
 
-        // 1. Gráfico de Mortalidad Neonatal (Terneros recién nacidos fallecidos en el parto)
-        const ctxMortalidad = document.getElementById('chartMortalidad').getContext('2d');
-        const serieMortInicial = (chartSeries && chartSeries.mes) ? chartSeries.mes : { labels: [], mortalidad: [] };
-        let chartMortalidad = new Chart(ctxMortalidad, {
-            type: 'bar',
-            data: {
-                labels: serieMortInicial.labels,
-                datasets: [{
-                    label: 'Terneros Fallecidos en Parto',
-                    data: serieMortInicial.mortalidad,
-                    backgroundColor: '#c62828',
-                    borderRadius: 4,
-                    barPercentage: 0.55
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                    y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: '#eaeaea' } },
-                    x: { grid: { display: false }, ticks: { font: { size: 11 } } }
-                }
-            }
-        });
+        const COLORES = {
+            nacimientos: { top: '#22c55e', bottom: '#166534', label: 'Partos vivos', sub: 'Nacimientos vivos registrados' },
+            mortalidad:  { top: '#f87171', bottom: '#b91c1c', label: 'Terneros fallecidos', sub: 'Terneros fallecidos en el parto' }
+        };
+        let serieActual = 'nacimientos';
 
-        function actualizarGraficoMortalidad() {
-            const periodo = document.getElementById('filtroMortalidad').value;
-            if (chartSeries && chartSeries[periodo]) {
-                chartMortalidad.data.labels = chartSeries[periodo].labels;
-                chartMortalidad.data.datasets[0].data = chartSeries[periodo].mortalidad;
-                chartMortalidad.update();
-            }
+        if (window.Chart) {
+            Chart.defaults.font.family = "'Plus Jakarta Sans', 'Segoe UI', sans-serif";
+            Chart.defaults.color = '#6b7a71';
         }
 
-        // 2. Gráfico de Nacimientos Vivos
-        const ctxNacimientos = document.getElementById('chartNacimientos').getContext('2d');
-        const serieNacInicial = (chartSeries && chartSeries.mes) ? chartSeries.mes : { labels: [], nacimientos: [] };
-        let chartNacimientos = new Chart(ctxNacimientos, {
-            type: 'bar',
-            data: {
-                labels: serieNacInicial.labels,
-                datasets: [{
-                    label: 'Partos Vivos Registrados',
-                    data: serieNacInicial.nacimientos,
-                    backgroundColor: '#1a6b3d',
-                    borderRadius: 4,
-                    barPercentage: 0.55
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                    y: { beginAtZero: true, ticks: { stepSize: 1, font: { size: 11 } }, grid: { color: '#eaeaea' } },
-                    x: { grid: { display: false }, ticks: { font: { size: 11 } } }
-                }
-            }
-        });
-
-        function actualizarGraficoNacimientos() {
-            const periodo = document.getElementById('filtroTiempo').value;
-            if (chartSeries && chartSeries[periodo]) {
-                chartNacimientos.data.labels = chartSeries[periodo].labels;
-                chartNacimientos.data.datasets[0].data = chartSeries[periodo].nacimientos;
-                chartNacimientos.update();
-            }
+        function gradiente(ctx, area, serie) {
+            const g = ctx.createLinearGradient(0, area.bottom, 0, area.top);
+            g.addColorStop(0, COLORES[serie].bottom);
+            g.addColorStop(1, COLORES[serie].top);
+            return g;
         }
 
-        // 3. Gráfico Proporción por Sexo
-        const ctxSexo = document.getElementById('chartSexo').getContext('2d');
-        new Chart(ctxSexo, {
-            type: 'doughnut',
-            data: {
-                labels: ['Hembras', 'Machos'],
-                datasets: [{
-                    data: dataSexos,
-                    backgroundColor: ['#1a6b3d', '#4caf50'],
-                    borderWidth: 0,
-                    hoverOffset: 4
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '72%',
-                plugins: {
-                    legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 12 }, padding: 15 } }
+        function datosPeriodo(periodo) {
+            const s = (chartSeries && chartSeries[periodo]) ? chartSeries[periodo] : { labels: [], nacimientos: [], mortalidad: [] };
+            return { labels: s.labels || [], data: s[serieActual] || [] };
+        }
+
+        // 1. Gráfico combinado de partos (nacimientos vivos / mortalidad neonatal)
+        let chartPartos = null;
+        const canvasPartos = document.getElementById('chartPartos');
+        if (window.Chart && canvasPartos) {
+            const inicial = datosPeriodo('mes');
+            chartPartos = new Chart(canvasPartos.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: inicial.labels,
+                    datasets: [{
+                        label: COLORES.nacimientos.label,
+                        data: inicial.data,
+                        backgroundColor: function(c) {
+                            const area = c.chart.chartArea;
+                            if (!area) return COLORES[serieActual].bottom;
+                            return gradiente(c.chart.ctx, area, serieActual);
+                        },
+                        hoverBackgroundColor: function() { return COLORES[serieActual].top; },
+                        borderRadius: 8,
+                        borderSkipped: false,
+                        barPercentage: 0.6,
+                        categoryPercentage: 0.75
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: {
+                        duration: 900,
+                        easing: 'easeOutQuart',
+                        delay: function(c) {
+                            return (c.type === 'data' && c.mode === 'default') ? c.dataIndex * 55 : 0;
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#16231b',
+                            padding: 10,
+                            cornerRadius: 10,
+                            titleFont: { weight: '700' },
+                            displayColors: false
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0, font: { size: 11 } }, grid: { color: '#eef2ef' }, border: { display: false } },
+                        x: { grid: { display: false }, ticks: { font: { size: 11 } }, border: { display: false } }
+                    }
                 }
+            });
+        }
+
+        function actualizarGraficoPartos() {
+            if (!chartPartos) return;
+            const periodo = document.getElementById('filtroPeriodo').value;
+            const d = datosPeriodo(periodo);
+            chartPartos.data.labels = d.labels;
+            chartPartos.data.datasets[0].data = d.data;
+            chartPartos.data.datasets[0].label = COLORES[serieActual].label;
+            chartPartos.update();
+            document.getElementById('chartPartosSub').textContent = COLORES[serieActual].sub;
+        }
+        document.getElementById('filtroPeriodo').addEventListener('change', actualizarGraficoPartos);
+
+        // Control segmentado con píldora deslizante
+        (function() {
+            const seg = document.getElementById('segSerie');
+            const pill = seg.querySelector('.monco-seg-pill');
+            const botones = seg.querySelectorAll('.monco-seg-btn');
+            function moverPildora(btn) {
+                pill.style.width = btn.offsetWidth + 'px';
+                pill.style.transform = 'translateX(' + (btn.offsetLeft - 3) + 'px)';
             }
-        });
+            botones.forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    botones.forEach(function(b) { b.classList.remove('active'); });
+                    btn.classList.add('active');
+                    moverPildora(btn);
+                    serieActual = btn.getAttribute('data-serie');
+                    actualizarGraficoPartos();
+                });
+            });
+            requestAnimationFrame(function() { moverPildora(seg.querySelector('.monco-seg-btn.active')); });
+            window.addEventListener('resize', function() { moverPildora(seg.querySelector('.monco-seg-btn.active')); });
+        })();
+
+        // 2. Proporción por sexo (dona con total al centro)
+        (function() {
+            const hembras = Number(dataSexos[0]) || 0;
+            const machos = Number(dataSexos[1]) || 0;
+            document.getElementById('donutTotal').textContent = hembras + machos;
+            document.getElementById('legHembras').textContent = hembras;
+            document.getElementById('legMachos').textContent = machos;
+            const canvasSexo = document.getElementById('chartSexo');
+            if (!window.Chart || !canvasSexo) return;
+            new Chart(canvasSexo.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Hembras', 'Machos'],
+                    datasets: [{
+                        data: [hembras, machos],
+                        backgroundColor: ['#166534', '#86efac'],
+                        borderWidth: 0,
+                        hoverOffset: 8,
+                        borderRadius: 6,
+                        spacing: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '76%',
+                    animation: { animateRotate: true, animateScale: true, duration: 1200, easing: 'easeOutQuart' },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { backgroundColor: '#16231b', padding: 10, cornerRadius: 10 }
+                    }
+                }
+            });
+        })();
     </script>
 </body>
 </html>

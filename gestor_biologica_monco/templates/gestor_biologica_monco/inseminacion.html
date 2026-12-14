@@ -116,67 +116,103 @@
         {% include "gestor_biologica_monco/_parcela_decoracion.html" %}
 
         <div class="content-card">
-            <div class="page-title" style="flex-wrap: wrap; gap: 12px;">
-                <h1>Registros de Inseminación</h1>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <a href="/inseminacion/masiva/" class="btn-primary" style="background-color: #1565c0;">Inyección Masiva por RFID (1 Pajuela = N Vacas)</a>
-                    <a href="/inseminacion/nueva/" class="btn-primary">Registrar Nueva Inseminación</a>
+            <div class="mc-head">
+                <h1>Registros de Inseminación <span class="mc-count" id="insCount">{{ inseminaciones|length }} registros</span></h1>
+                <div class="mc-actions">
+                    <a href="/inseminacion/nueva/" class="mc-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                        Nueva
+                    </a>
+                    <a href="/inseminacion/masiva/" class="btn-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8"/><path d="M11 8v8"/><path d="M15 8v8"/><path d="M18 8v8"/></svg>
+                        Inyección masiva RFID
+                    </a>
                 </div>
             </div>
 
+            <div class="mc-toolbar">
+                <div class="mc-search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input type="text" id="insBuscar" placeholder="Buscar por vaca, lote o N° de registro…" autocomplete="off">
+                </div>
+                <div class="mc-seg" id="insSeg">
+                    <button type="button" class="active" data-valor="">Todas</button>
+                    <button type="button" data-valor="pendiente">Pendientes</button>
+                    <button type="button" data-valor="prenada">Preñadas</button>
+                    <button type="button" data-valor="vacia">Vacías</button>
+                    <button type="button" class="danger" data-valor="mortinato">Mortinato</button>
+                </div>
+            </div>
+            <div class="mc-hint">Haga clic en un registro para ver su detalle.</div>
+
             <div class="table-container">
-                <table>
+                <table id="tablaInseminaciones" data-mclave="4">
                     <thead>
                         <tr>
-                            <th>ID Registro</th>
-                            <th>ID Vaca (RFID)</th>
-                            <th>Lote Pajuela</th>
-                            <th>Fecha de Servicio</th>
-                            <th>Diagnóstico Gestación</th>
-                            <th>Acción</th>
+                            <th>Vaca</th>
+                            <th>Lote pajuela</th>
+                            <th>Servicio</th>
+                            <th>Diagnóstico</th>
+                            <th style="text-align:right;">Acciones</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    {% spaceless %}<tbody>
                         {% for inseminacion in inseminaciones %}
-                        <tr>
-                            <td>#{{ inseminacion.id_inseminacion }}</td>
-                            <td><strong>{{ inseminacion.vaca.codigo_rfid }}</strong></td>
+                        {% with diag=inseminacion.diagnosticogestacion_set.all.0 %}
+                        <tr class="mc-row"
+                            data-id="{{ inseminacion.id_inseminacion }}"
+                            data-vaca="{{ inseminacion.vaca.codigo_rfid }}"
+                            data-vaca-id="{{ inseminacion.vaca.id_bovino }}"
+                            data-lote="{{ inseminacion.pajuela.lote_pajuela }}"
+                            data-fecha="{{ inseminacion.fecha_servicio|date:'d M Y' }}"
+                            data-semanas="{% if diag %}{{ diag.semanas }}{% endif %}"
+                            data-fecha-diag="{% if diag %}{{ diag.fecha_diagnostico|date:'d M Y' }}{% endif %}"
+                            data-cat="{% if diag %}{% if diag.resultado == 'preñada' %}prenada{% elif diag.resultado == 'mortinato' %}mortinato{% else %}vacia{% endif %}{% else %}pendiente{% endif %}"
+                            data-texto="#{{ inseminacion.id_inseminacion }} {{ inseminacion.vaca.codigo_rfid|upper }} {{ inseminacion.pajuela.lote_pajuela|upper }}">
+                            <td>
+                                <span class="mc-cell-id">
+                                    <span class="mc-avatar">♀</span>
+                                    <span><strong>{{ inseminacion.vaca.codigo_rfid }}</strong><small>Registro #{{ inseminacion.id_inseminacion }}</small></span>
+                                </span>
+                            </td>
                             <td>{{ inseminacion.pajuela.lote_pajuela }}</td>
                             <td>{{ inseminacion.fecha_servicio|date:"d M Y" }}</td>
                             <td>
-                                <!-- Lógica de plantillas para leer el diagnóstico vinculado -->
-                                {% with diag=inseminacion.diagnosticogestacion_set.first %}
-                                    {% if diag %}
-                                        {% if diag.resultado == 'preñada' %}
-                                            <span class="badge badge-success">Preñada</span>
-                                        {% elif diag.resultado == 'mortinato' %}
-                                            <span class="badge badge-error">Ternero Murió en el Parto</span>
-                                        {% else %}
-                                            <span class="badge badge-error">Vacía</span>
-                                        {% endif %}
+                                {% if diag %}
+                                    {% if diag.resultado == 'preñada' %}
+                                        <span class="mc-pill ok">● Preñada</span>
+                                    {% elif diag.resultado == 'mortinato' %}
+                                        <span class="mc-pill bad">● Mortinato</span>
                                     {% else %}
-                                        <span class="badge badge-pending">Diagnóstico Pendiente</span>
+                                        <span class="mc-pill">○ Vacía</span>
                                     {% endif %}
-                                {% endwith %}
+                                {% else %}
+                                    <span class="mc-pill wait">◔ Pendiente</span>
+                                {% endif %}
                             </td>
                             <td>
-                                <form method="POST" action="/inseminacion/" style="display:inline;" onsubmit="return confirm('¿Deshabilitar el registro de inseminación #{{ inseminacion.id_inseminacion }}? (Quedará guardado en la base de datos)');">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="accion" value="deshabilitar_inseminacion">
-                                    <input type="hidden" name="inseminacion_id" value="{{ inseminacion.id_inseminacion }}">
-                                    <button type="submit" style="padding: 5px 10px; border-radius: 5px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: 1px solid #e5b8b8; background: #fff; color: #b71c1c;">Deshabilitar</button>
-                                </form>
+                                <div class="mc-actions-cell">
+                                    {% if not diag %}
+                                    <a href="/inseminacion/diagnostico/" class="mc-icon-btn" title="Registrar diagnóstico" aria-label="Registrar diagnóstico">
+                                        <svg><use href="#i-check"/></svg>
+                                    </a>
+                                    {% endif %}
+                                    <button type="button" class="mc-icon-btn danger" title="Deshabilitar registro" aria-label="Deshabilitar registro" data-deshabilitar="{{ inseminacion.id_inseminacion }}" data-form="fd-deshabilitar_inseminacion-inseminacion_id" data-confirmar="¿Deshabilitar el registro de inseminación #{{ inseminacion.id_inseminacion }}? (Quedará guardado en la base de datos)"><svg><use href="#i-bloquear"/></svg></button>
+                                </div>
                             </td>
                         </tr>
+                        {% endwith %}
                         {% empty %}
                         <tr>
-                            <td colspan="6" style="text-align: center; color: var(--text-muted);">No hay inseminaciones registradas.</td>
+                            <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 30px;">No hay inseminaciones registradas.</td>
                         </tr>
                         {% endfor %}
-                    </tbody>
+                    </tbody>{% endspaceless %}
                 </table>
+                <div class="mc-empty-filter" id="insVacio" hidden>Ningún registro coincide con el filtro.</div>
             </div>
         </div>
+        <form id="fd-deshabilitar_inseminacion-inseminacion_id" method="POST" action="/inseminacion/" hidden>{% csrf_token %}<input type="hidden" name="accion" value="deshabilitar_inseminacion"><input type="hidden" name="inseminacion_id" data-campo-id></form>
     </main>
 
     <script>
@@ -201,6 +237,63 @@
                     }
                 }
             } catch (e) {}
+        })();
+
+        // Filtro instantáneo y panel de detalle
+        (function() {
+            moncoFiltro({
+                tabla: '#tablaInseminaciones', input: '#insBuscar', seg: '#insSeg',
+                contador: '#insCount', vacio: '#insVacio', sufijo: ['registro', 'registros']
+            });
+            const E = moncoEscape, I = moncoIcon;
+            const ESTADOS = {
+                pendiente: { txt: 'Diagnóstico pendiente', cls: 'wait', hero: '' },
+                prenada: { txt: 'Preñada', cls: 'ok', hero: '' },
+                vacia: { txt: 'Vacía', cls: '', hero: 'blue' },
+                mortinato: { txt: 'Ternero murió en el parto', cls: 'bad', hero: 'red' }
+            };
+            moncoFilaClic('#tablaInseminaciones', function(tr) {
+                const d = tr.dataset;
+                const est = ESTADOS[d.cat] || ESTADOS.pendiente;
+                let html =
+                    '<div class="mc-hero ' + est.hero + '"><span class="mc-hero-ico">♀</span><div>' +
+                        '<strong>' + E(d.vaca) + '</strong>' +
+                        '<div class="chips"><span>Registro #' + E(d.id) + '</span><span class="solid">' + E(est.txt) + '</span></div>' +
+                    '</div></div>' +
+                    '<div class="mc-detail-grid">' +
+                        '<div class="mc-detail"><span>Lote de pajuela</span><b>' + E(d.lote) + '</b></div>' +
+                        '<div class="mc-detail"><span>Fecha de servicio</span><b>' + E(d.fecha) + '</b></div>' +
+                        (d.cat !== 'pendiente'
+                            ? '<div class="mc-detail"><span>Fecha diagnóstico</span><b>' + E(d.fechaDiag || '—') + '</b></div>' +
+                              '<div class="mc-detail"><span>Semanas de gestación</span><b>' + E(d.semanas || '—') + '</b></div>'
+                            : '<div class="mc-detail wide"><span>Estado</span><b class="bad" style="color:#b45309">Esperando diagnóstico de preñez</b></div>') +
+                    '</div>' +
+                    '<div class="mc-drawer-actions">' +
+                        (d.cat === 'pendiente' ? '<a class="btn-primary" href="/inseminacion/diagnostico/">' + I('check') + 'Registrar diagnóstico</a>' : '') +
+                        '<a class="mc-btn" href="/linaje/?consultar=' + E(d.vacaId) + '">' + I('linaje') + 'Ver linaje de la vaca</a>' +
+                        '<a class="mc-btn" href="/verificar/?bovino=' + E(d.vacaId) + '">' + I('escudo') + 'Verificar compatibilidad</a>' +
+                    '</div>';
+                moncoDrawer.abrir({
+                    etiqueta: 'Inseminación', titulo: d.vaca, html: html,
+                    alCerrar: function() { moncoDesmarcarFilas('#tablaInseminaciones'); }
+                });
+            });
+        })();
+    </script>
+    <script>
+        (function() {
+            const input = document.getElementById('insBuscar');
+            window.moncoBotonEscanear(input, {
+                texto: 'Escanear', despuesDe: input.closest('.mc-search'),
+                titulo: 'Buscar inseminaciones por arete',
+                items: function() {
+                    const vistos = {};
+                    return Array.from(document.querySelectorAll('#tablaInseminaciones tr[data-vaca]')).filter(function(tr) {
+                        const v = tr.getAttribute('data-vaca'); if (vistos[v]) return false; vistos[v] = 1; return true;
+                    }).map(function(tr) { return { codigo: tr.getAttribute('data-vaca'), avatar: '♀' }; });
+                },
+                alElegir: function(it) { input.value = it.codigo; input.dispatchEvent(new Event('input')); }
+            });
         })();
     </script>
 </body>

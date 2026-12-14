@@ -241,14 +241,14 @@
         <div class="content-card">
             <div class="page-title">
                 <div>
-                    <h1>Inyección Masiva de Vacas por Escaneo RFID</h1>
+                    <h1>Inyección masiva por RFID</h1>
                     <p style="font-size: 0.86rem; color: var(--text-muted); margin-top: 3px;">
                         Seleccione la pajuela, defina cuántas vacas rinde cada pajuela (ej. 1 pajuela = 3 vacas) y escanee los códigos RFID de todas las vacas a inyectar.
                     </p>
                 </div>
-                <div style="display: flex; gap: 10px;">
-                    <a href="/inseminacion/" class="btn-quick">&larr; Volver a Inseminaciones</a>
-                    <a href="/inseminacion/nueva/" class="btn-quick">Registro Individual</a>
+                <div class="mc-actions">
+                    <a href="/inseminacion/" class="mc-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg> Inseminaciones</a>
+                    <a href="/inseminacion/nueva/" class="mc-btn">Registro individual</a>
                 </div>
             </div>
 
@@ -258,11 +258,11 @@
 
                 <div class="config-grid">
                     <div class="form-group">
-                        <label for="selectPajuelaMasiva">1. Seleccione Lote de Pajuela de Semen</label>
+                        <label for="selectPajuelaMasiva">1. Lote de pajuela</label>
                         <select name="pajuela_id" id="selectPajuelaMasiva" class="form-control" required onchange="actualizarCalculoDosis()">
                             <option value="">-- Seleccione un lote con stock disponible --</option>
                             {% for p in pajuelas %}
-                                <option value="{{ p.id_pajuela }}" data-stock="{{ p.stock }}" data-lote="{{ p.lote_pajuela }}">
+                                <option value="{{ p.id_pajuela }}" data-stock="{{ p.stock }}" data-lote="{{ p.lote_pajuela }}" data-codigo="{{ p.lote_pajuela }}" data-avatar="P" data-meta="{{ p.stock }} dosis · {% if p.toro %}Toro {{ p.toro.codigo_rfid }}{% else %}Importado {{ p.codigo_toro_externo }}{% endif %}">
                                     {{ p.lote_pajuela }} — Stock: {{ p.stock }} pajuelas ({% if p.toro %}Toro Local: {{ p.toro.codigo_rfid }} - {{ p.toro.raza.nombre_raza }}{% else %}Importado: {{ p.codigo_toro_externo }}{% endif %})
                                 </option>
                             {% endfor %}
@@ -270,29 +270,29 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="inputVacasPorPajuela">2. Vacas por cada 1 Pajuela</label>
+                        <label for="inputVacasPorPajuela">2. Vacas por pajuela</label>
                         <input type="number" name="vacas_por_pajuela" id="inputVacasPorPajuela" class="form-control" value="3" min="1" max="20" required oninput="actualizarCalculoDosis()">
                     </div>
 
                     <div class="form-group">
-                        <label for="inputFechaServicio">3. Fecha de Inyección / Servicio</label>
+                        <label for="inputFechaServicio">3. Fecha de servicio</label>
                         <input type="date" name="fecha_servicio" id="inputFechaServicio" class="form-control" value="{{ fecha_hoy }}" required>
                     </div>
                 </div>
 
                 <div class="kpi-strip">
                     <div class="kpi-mini">
-                        <div class="lbl">Vacas Escaneadas en Cola</div>
+                        <div class="lbl">Vacas en cola</div>
                         <div class="val" id="kpiTotalVacas">0 vacas</div>
                         <div class="sub">Disponibles en predio: {{ total_vacas_disponibles }} hembras</div>
                     </div>
                     <div class="kpi-mini">
-                        <div class="lbl">Pajuelas que se Descontarán</div>
+                        <div class="lbl">Pajuelas a usar</div>
                         <div class="val" id="kpiPajuelasUsar">0 pajuelas</div>
                         <div class="sub" id="kpiSubRendimiento">Rendimiento: 1 pajuela sirve para 3 vacas</div>
                     </div>
                     <div class="kpi-mini">
-                        <div class="lbl">Stock del Lote Seleccionado</div>
+                        <div class="lbl">Stock del lote</div>
                         <div class="val" id="kpiStockDisponible">-</div>
                         <div class="sub" id="kpiEstadoStock">Seleccione un lote de pajuela arriba</div>
                     </div>
@@ -301,7 +301,7 @@
                 <!-- ESCÁNER RFID EN TIEMPO REAL -->
                 <div class="scanner-box">
                     <label for="inputScannerRfid" style="display:block; font-size:0.9rem; font-weight:800; color:var(--primary); margin-bottom:8px;">
-                        Lector / Escáner RFID de Vacas (Escanee o escriba el RFID y presione Enter):
+                        Escanee el RFID y presione Enter
                     </label>
                     <div class="scanner-row">
                         <input
@@ -309,20 +309,20 @@
                             id="inputScannerRfid"
                             list="datalistVacasDisponibles"
                             class="scanner-input"
-                            placeholder="Escanee RFID aquí (ej. MONCO-VACA-0001) y presione Enter..."
+                            placeholder="Ej. MONCO-VACA-0001"
                             autocomplete="off"
                         >
                         <datalist id="datalistVacasDisponibles"></datalist>
-                        <button type="button" class="btn-primary" onclick="escanearDesdeInput()">+ Agregar Vaca RFID</button>
+                        <button type="button" class="btn-primary" onclick="escanearDesdeInput()">+ Agregar</button>
                     </div>
 
                     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center;">
-                        <span style="font-size:0.8rem; font-weight:700; color:#3d5645;">Carga rápida por lote de escaneo:</span>
-                        <button type="button" class="btn-quick" onclick="cargarVacasAleatorias(3)">+ Escanear 3 Vacas (1 Pajuela)</button>
-                        <button type="button" class="btn-quick" onclick="cargarVacasAleatorias(9)">+ Escanear 9 Vacas (3 Pajuelas)</button>
-                        <button type="button" class="btn-quick" onclick="cargarVacasAleatorias(15)">+ Escanear 15 Vacas (5 Pajuelas)</button>
-                        <button type="button" class="btn-quick" onclick="cargarVacasAleatorias(30)">+ Escanear 30 Vacas (10 Pajuelas)</button>
-                        <button type="button" class="btn-danger-outline" onclick="limpiarColaVacas()" style="margin-left:auto;">Vaciar Lista</button>
+                        <span style="font-size:0.78rem; font-weight:700; color:var(--text-muted);">Carga rápida:</span>
+                        <button type="button" class="btn-quick" onclick="cargarVacasAleatorias(3)">+3 vacas</button>
+                        <button type="button" class="btn-quick" onclick="cargarVacasAleatorias(9)">+9</button>
+                        <button type="button" class="btn-quick" onclick="cargarVacasAleatorias(15)">+15</button>
+                        <button type="button" class="btn-quick" onclick="cargarVacasAleatorias(30)">+30</button>
+                        <button type="button" class="btn-danger-outline" onclick="limpiarColaVacas()" style="margin-left:auto;">Vaciar lista</button>
                     </div>
                     <div id="msgScannerFeedback" style="margin-top:8px; font-size:0.83rem; font-weight:700; color:#1b5e20; min-height:18px;"></div>
                 </div>
@@ -333,10 +333,10 @@
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>Código RFID Vaca</th>
+                                <th>Vaca</th>
                                 <th>Raza</th>
                                 <th>Estado Actual</th>
-                                <th>Pajuela Asignada en el Lote</th>
+                                <th>Pajuela</th>
                                 <th>Acción</th>
                             </tr>
                         </thead>
@@ -352,7 +352,7 @@
 
                 <div style="display: flex; justify-content: flex-end;">
                     <button type="submit" class="btn-primary" style="padding: 14px 28px; font-size: 1rem;">
-                        Inyectar Todas las Vacas Escaneadas Ahora
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Inyectar vacas escaneadas
                     </button>
                 </div>
             </form>
@@ -527,6 +527,28 @@
             }
             return true;
         }
+    </script>
+    <script>
+        // Lee el aviso que deja la página tras agregar una vaca (verde = ok, rojo = error)
+        function moncoLeerAviso(id) {
+            const el = document.getElementById(id);
+            const txt = el ? el.textContent.trim() : '';
+            const rojo = el && /c62828|198,\s*40,\s*40/i.test(el.style.color);
+            return { ok: !rojo, msg: txt || 'Agregada' };
+        }
+        (function() {
+            window.moncoBuscador(document.getElementById('selectPajuelaMasiva'), { placeholder: 'Lote de pajuela…', avatar: 'P', vacio: 'No hay lotes con stock con ese código.' });
+            // Escanear aretes con la cámara: cada vaca reconocida entra a la cola
+            const input = document.getElementById('inputScannerRfid');
+            window.moncoBotonEscanear(input, {
+                texto: 'Cámara', continuo: true,
+                despuesDe: input.parentNode.querySelector('.btn-primary'),
+                titulo: 'Escanear vacas a inyectar',
+                subtitulo: 'Cada vaca reconocida se agrega a la lista',
+                items: function() { return CATALOGO_VACAS.map(function(v) { return { codigo: v.rfid, titulo: v.rfid, meta: (v.raza || '') + ' · ' + (v.estado || ''), avatar: '♀' }; }); },
+                alElegir: function(it) { input.value = it.codigo; escanearDesdeInput(); return moncoLeerAviso('msgScannerFeedback'); }
+            });
+        })();
     </script>
 </body>
 </html>
