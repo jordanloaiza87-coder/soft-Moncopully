@@ -22,7 +22,7 @@
         rol_actual: "{{ rol_actual|default:'admin'|escapejs }}",
         rol_titulo: "{{ rol_titulo|default:'Administrador'|escapejs }}",
         nombre: "{{ usuario_nombre_activo|default:'Administrador'|escapejs }}",
-        rut: "{{ usuario_rut_activo|default:'11.111.111-1'|escapejs }}",
+        id_empleado: "{{ usuario_id_empleado_activo|escapejs }}",
         es_admin: {{ es_admin|yesno:"true,false" }},
         puede_rendimiento: {{ puede_rendimiento|yesno:"true,false" }},
         puede_inseminacion: {{ puede_inseminacion|yesno:"true,false" }},
@@ -33,5 +33,5 @@
         pendientes: {{ solicitudes_pendientes_count|default:0 }}
     };
 </script>
-<script src="{% static 'gestor_biologica_monco/js/monco.js' %}?v=20261201"></script>
+<script src="{% static 'gestor_biologica_monco/js/monco.js' %}?v=20261214"></script>
 <script src="{% static 'gestor_biologica_monco/js/monco-escaner.js' %}?v=20261201e"></script>

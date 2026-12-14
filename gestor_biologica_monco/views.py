@@ -1,4 +1,5 @@
 import json
+import re
 import math
 import random
 import uuid
@@ -10,10 +11,13 @@ from django.db.models.deletion import RestrictedError
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render, redirect
 from .ingesta_exportacion import generar_xlsx_bytes, procesar_ingesta_rfid
+from .rut_seguro import rut_coincide, rut_valido
 from .rbac import (
     PERMISOS_POR_DEFECTO_ROL,
     asegurar_usuarios_iniciales,
+    buscar_usuario_por_correo,
     buscar_usuario_por_rut,
+    es_admin_protegido,
     cifrar_password,
     formatear_rut_visual,
     normalizar_rut,
@@ -546,174 +550,96 @@ def login(request):
     if request.GET.get("logout") == "1":
         request.session.flush()
     elif request.method == "GET" and obtener_usuario_activo(request):
-        # Sesión guardada en el dispositivo: no pedir el RUT otra vez
+        # Sesión guardada en el dispositivo: no pedir el correo otra vez
         return redirect("/inicio/")
 
     if request.method == "POST":
         accion = (request.POST.get("accion") or "iniciar_sesion").strip()
-        rut_raw = (request.POST.get("rut") or "").strip()
-        rut_fmt = formatear_rut_visual(rut_raw)
+        email = (request.POST.get("email") or "").strip().lower()
 
-        # 1. Paso 1: Verificar si el RUT está registrado en la base de datos
-        if accion == "verificar_rut":
-            if len(normalizar_rut(rut_raw)) < 3:
-                return JsonResponse({"ok": False, "error": "Por favor ingrese un RUT válido."})
+        def responder_error(msg):
+            if es_ajax:
+                return JsonResponse({"ok": False, "error": msg})
+            return render(request, "gestor_biologica_monco/login.html", {"error": msg})
 
-            usuario_db = buscar_usuario_por_rut(rut_raw)
+        correo_valido = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email))
+
+        # 1. Paso 1: ¿el correo ya tiene cuenta? -> pedir contraseña; si no -> registro
+        if accion == "verificar_correo":
+            if not correo_valido:
+                return JsonResponse({"ok": False, "error": "Ingrese un correo electrónico válido (ej. nombre@gmail.com)."})
+            usuario_db = buscar_usuario_por_correo(email)
             if usuario_db:
-                return JsonResponse({
-                    "ok": True,
-                    "registrado": True,
-                    "rut": usuario_db.rut,
-                    "nombre": usuario_db.nombre_completo,
-                    "email": usuario_db.email,
-                })
-            return JsonResponse({
-                "ok": True,
-                "registrado": False,
-                "rut": rut_fmt,
-            })
+                return JsonResponse({"ok": True, "registrado": True, "email": usuario_db.email,
+                                     "nombre": usuario_db.nombre_completo})
+            return JsonResponse({"ok": True, "registrado": False, "email": email})
 
-        # 2. Paso 2A: Iniciar sesión (RUT ya registrado)
+        # 2. Paso 2A: Iniciar sesión con correo y contraseña
         if accion == "iniciar_sesion":
             password = (request.POST.get("password") or "").strip()
-            usuario_db = buscar_usuario_por_rut(rut_raw)
-
+            usuario_db = buscar_usuario_por_correo(email)
             if not usuario_db:
-                msg = "El RUT ingresado aún no está registrado."
-                if es_ajax:
-                    return JsonResponse({"ok": False, "error": msg})
-                error_login = msg
-            elif not usuario_db.activo:
-                msg = "Esta cuenta se encuentra deshabilitada por el Administrador."
-                if es_ajax:
-                    return JsonResponse({"ok": False, "error": msg})
-                error_login = msg
-            elif not verificar_password_usuario(usuario_db, password):
-                msg = "Contraseña incorrecta. Puede usar la opción de recuperación vía Gmail."
-                if es_ajax:
-                    return JsonResponse({"ok": False, "error": msg})
-                error_login = msg
-            else:
-                request.session["usuario_id"] = usuario_db.id_usuario
-                request.session["usuario_rut"] = usuario_db.rut
-                request.session["usuario_rol"] = usuario_db.rol
-                request.session["mostrar_animacion_vaca"] = True
-                destino = "/inicio/?bienvenida=1" if (usuario_db.aprobado_por_admin and usuario_db.rol != "pendiente") else "/esperando-permisos/"
-                if es_ajax:
-                    return JsonResponse({"ok": True, "redirect": destino, "mostrar_vaca": True})
-                return redirect(destino)
+                return responder_error("Este correo aún no está registrado.")
+            if not usuario_db.activo:
+                return responder_error("Esta cuenta se encuentra deshabilitada por el Administrador.")
+            if not verificar_password_usuario(usuario_db, password):
+                return responder_error("Contraseña incorrecta. Puede recuperarla con su RUT.")
+            request.session.cycle_key()  # evita reutilizar una sesión anterior
+            request.session["usuario_id"] = usuario_db.id_usuario
+            request.session["usuario_rol"] = usuario_db.rol
+            request.session["mostrar_animacion_vaca"] = True
+            destino = "/inicio/?bienvenida=1" if (usuario_db.aprobado_por_admin and usuario_db.rol != "pendiente") else "/esperando-permisos/"
+            if es_ajax:
+                return JsonResponse({"ok": True, "redirect": destino, "mostrar_vaca": True})
+            return redirect(destino)
 
-        # 2B-pre: Verificar que el correo Gmail no esté ya registrado en otra cuenta
-        if accion == "verificar_gmail":
-            email = (request.POST.get("email") or "").strip().lower()
-            if not email or "@" not in email:
-                return JsonResponse({"ok": False, "error": "Ingrese una dirección de correo Gmail válida (ej. usuario@gmail.com)."})
-            if Usuario.objects.filter(email__iexact=email).exists():
-                return JsonResponse({
-                    "ok": False,
-                    "error": "Este correo Gmail ya se encuentra registrado en otra cuenta. Cada usuario debe tener un correo único.",
-                })
-            return JsonResponse({"ok": True, "email": email})
-
-        # 3. Paso 2B: Registrar nuevo RUT con Gmail y Contraseña (queda esperando permisos del Admin)
-        elif accion == "registrar_nuevo":
-            email = (request.POST.get("email") or "").strip().lower()
+        # 3. Paso 2B: Registro nuevo: correo + nombre + RUT (se guarda cifrado) + contraseña
+        if accion == "registrar_nuevo":
             nombre = (request.POST.get("nombre_completo") or "").strip()
+            rut_raw = (request.POST.get("rut") or "").strip()
             password = (request.POST.get("password") or "").strip()
+            if not correo_valido:
+                return responder_error("Ingrese un correo electrónico válido.")
+            if not nombre or not rut_raw or not password:
+                return responder_error("Complete su nombre, RUT y contraseña para registrarse.")
+            if not rut_valido(rut_raw):
+                return responder_error("El RUT ingresado no es válido. Revise el número y el dígito verificador.")
+            if len(password) < 6:
+                return responder_error("La contraseña debe tener al menos 6 caracteres.")
+            if Usuario.objects.filter(email__iexact=email).exists():
+                return responder_error("Este correo ya se encuentra registrado. Inicie sesión con su contraseña.")
+            if buscar_usuario_por_rut(rut_raw):
+                return responder_error("Este RUT ya está asociado a otra cuenta. Si es suyo, contacte al Administrador.")
 
-            if not rut_raw or not email or not password:
-                msg = "Complete su correo Gmail y contraseña para registrarse."
-                if es_ajax:
-                    return JsonResponse({"ok": False, "error": msg})
-                error_login = msg
-            elif "@" not in email:
-                msg = "Ingrese una dirección de correo Gmail válida (ej. usuario@gmail.com)."
-                if es_ajax:
-                    return JsonResponse({"ok": False, "error": msg})
-                error_login = msg
-            elif len(password) < 4:
-                msg = "La contraseña debe tener al menos 4 caracteres."
-                if es_ajax:
-                    return JsonResponse({"ok": False, "error": msg})
-                error_login = msg
-            elif buscar_usuario_por_rut(rut_raw):
-                msg = "Este RUT ya se encuentra registrado."
-                if es_ajax:
-                    return JsonResponse({"ok": False, "error": msg})
-                error_login = msg
-            elif Usuario.objects.filter(email__iexact=email).exists():
-                msg = "Este correo Gmail ya se encuentra registrado en otra cuenta. Cada usuario debe tener un correo único."
-                if es_ajax:
-                    return JsonResponse({"ok": False, "error": msg})
-                error_login = msg
-            else:
-                if not nombre:
-                    nombre = email.split("@")[0].replace(".", " ").title()
+            nuevo_u = Usuario(
+                nombre_completo=nombre,
+                email=email,
+                password=cifrar_password(password),
+                rol="pendiente",
+                aprobado_por_admin=False,
+                activo=True,
+            )
+            nuevo_u.asignar_rut(rut_raw)
+            nuevo_u.save()
+            request.session.cycle_key()
+            request.session["usuario_id"] = nuevo_u.id_usuario
+            request.session["usuario_rol"] = nuevo_u.rol
+            if es_ajax:
+                return JsonResponse({"ok": True, "redirect": "/esperando-permisos/"})
+            return redirect("/esperando-permisos/")
 
-                nuevo_u = Usuario.objects.create(
-                    rut=rut_fmt,
-                    nombre_completo=nombre,
-                    email=email,
-                    password=cifrar_password(password),
-                    rol="pendiente",
-                    aprobado_por_admin=False,
-                    acceso_rendimiento=False,
-                    acceso_inseminacion=False,
-                    acceso_linaje=False,
-                    acceso_pajuelas=False,
-                    acceso_informes=False,
-                    acceso_bovinos=False,
-                    activo=True,
-                )
-                request.session["usuario_id"] = nuevo_u.id_usuario
-                request.session["usuario_rut"] = nuevo_u.rut
-                request.session["usuario_rol"] = nuevo_u.rol
-                if es_ajax:
-                    return JsonResponse({"ok": True, "redirect": "/esperando-permisos/"})
-                return redirect("/esperando-permisos/")
-
-        # 4. Simulación de envío de código de recuperación a Gmail
-        elif accion == "solicitar_codigo_gmail":
-            usuario_db = buscar_usuario_por_rut(rut_raw)
-            if not usuario_db:
-                return JsonResponse({"ok": False, "error": "No se encontró una cuenta asociada a este RUT."})
-
-            codigo = str(random.randint(100000, 999999))
-            request.session["recup_rut"] = usuario_db.rut
-            request.session["recup_codigo"] = codigo
-            return JsonResponse({
-                "ok": True,
-                "email": usuario_db.email,
-                "codigo_simulado": codigo,
-                "mensaje": f"Se ha enviado un código de verificación a {usuario_db.email}.",
-            })
-
-        # 5. Validar código de Gmail y cambiar contraseña
-        elif accion == "cambiar_password_codigo":
-            codigo_ingresado = (request.POST.get("codigo") or "").strip()
+        # 4. Recuperar contraseña: el RUT confirma la identidad (se compara cifrado)
+        if accion == "recuperar_password":
+            rut_raw = (request.POST.get("rut") or "").strip()
             nueva_password = (request.POST.get("nueva_password") or "").strip()
-            usuario_db = buscar_usuario_por_rut(rut_raw)
-
-            codigo_guardado = request.session.get("recup_codigo")
-            rut_guardado = request.session.get("recup_rut")
-
-            if not usuario_db or normalizar_rut(usuario_db.rut) != normalizar_rut(rut_guardado):
-                return JsonResponse({"ok": False, "error": "Sesión de recuperación expirada. Solicite un nuevo código."})
-            if not codigo_ingresado or codigo_ingresado != codigo_guardado:
-                return JsonResponse({"ok": False, "error": "El código ingresado no coincide con el enviado a su Gmail."})
-            if len(nueva_password) < 4:
-                return JsonResponse({"ok": False, "error": "La nueva contraseña debe tener al menos 4 caracteres."})
-
+            usuario_db = buscar_usuario_por_correo(email)
+            if not usuario_db or not usuario_db.activo or not rut_coincide(rut_raw, usuario_db.rut_cifrado):
+                return JsonResponse({"ok": False, "error": "El correo y el RUT no corresponden a una misma cuenta activa."})
+            if len(nueva_password) < 6:
+                return JsonResponse({"ok": False, "error": "La nueva contraseña debe tener al menos 6 caracteres."})
             usuario_db.password = cifrar_password(nueva_password)
             usuario_db.save(update_fields=["password"])
-            request.session.pop("recup_codigo", None)
-            request.session.pop("recup_rut", None)
-
-            return JsonResponse({
-                "ok": True,
-                "mensaje": "Contraseña actualizada exitosamente. Ahora puede iniciar sesión con su nueva clave.",
-            })
+            return JsonResponse({"ok": True, "mensaje": "Contraseña actualizada. Ya puede iniciar sesión con su nueva clave."})
 
     return render(request, "gestor_biologica_monco/login.html", {
         "error": error_login,
@@ -785,12 +711,12 @@ def gestion_usuarios(request):
                     u_obj.acceso_bovinos = True if es_admin_edit else (request.POST.get("acceso_bovinos") == "on")
                     u_obj.activo = True
                     u_obj.save()
-                    mensaje_exito = f"Rol ({u_obj.get_rol_display()}) y permisos otorgados a {u_obj.rut} ({u_obj.email})."
+                    mensaje_exito = f"Rol ({u_obj.get_rol_display()}) y permisos otorgados a {u_obj.id_empleado} · {u_obj.nombre_completo}."
 
                 elif accion == "poner_en_espera":
                     uid = request.POST.get("usuario_id")
                     u_obj = Usuario.objects.get(pk=uid)
-                    if normalizar_rut(u_obj.rut) in ("1111111-1", "22127234-K"):
+                    if es_admin_protegido(u_obj):
                         raise ValidationError("La cuenta principal de Administrador no puede ser puesta en espera.")
                     if u_obj.rol == "admin" and Usuario.objects.filter(rol="admin", aprobado_por_admin=True).count() <= 1:
                         raise ValidationError("No se puede revocar el acceso al único Administrador activo.")
@@ -803,18 +729,18 @@ def gestion_usuarios(request):
                     u_obj.acceso_informes = False
                     u_obj.acceso_bovinos = False
                     u_obj.save()
-                    mensaje_exito = f"Los permisos del usuario {u_obj.rut} fueron revocados (En espera)."
+                    mensaje_exito = f"Los permisos de {u_obj.id_empleado} · {u_obj.nombre_completo} fueron revocados (En espera)."
 
                 elif accion in ("deshabilitar_usuario", "eliminar_usuario"):
                     uid = request.POST.get("usuario_id")
                     u_obj = Usuario.objects.get(pk=uid)
-                    if normalizar_rut(u_obj.rut) in ("1111111-1", "22127234-K"):
+                    if es_admin_protegido(u_obj):
                         raise ValidationError("La cuenta principal de Administrador no puede ser deshabilitada del sistema.")
                     if u_obj.rol == "admin" and Usuario.objects.filter(rol="admin", aprobado_por_admin=True, activo=True).count() <= 1:
                         raise ValidationError("No se puede deshabilitar el único Administrador activo del sistema.")
                     u_obj.activo = False
                     u_obj.save(update_fields=["activo"])
-                    mensaje_exito = f"El usuario con RUT {u_obj.rut} fue deshabilitado (su registro permanece guardado en la base de datos)."
+                    mensaje_exito = f"{u_obj.id_empleado} · {u_obj.nombre_completo} fue deshabilitado (su registro permanece guardado en la base de datos)."
 
             except ValidationError as e:
                 mensaje_error = e.message
@@ -827,17 +753,14 @@ def gestion_usuarios(request):
     usuarios_aprobados = list(Usuario.objects.filter(aprobado_por_admin=True, activo=True).order_by("id_usuario"))
 
     if busqueda_rut:
-        q_limpio = "".join(ch for ch in busqueda_rut.upper() if ch.isalnum())
-        usuarios_pendientes = [
-            u for u in usuarios_pendientes
-            if busqueda_rut.lower() in u.rut.lower()
-            or (q_limpio and q_limpio in "".join(ch for ch in u.rut.upper() if ch.isalnum()))
-        ]
-        usuarios_aprobados = [
-            u for u in usuarios_aprobados
-            if busqueda_rut.lower() in u.rut.lower()
-            or (q_limpio and q_limpio in "".join(ch for ch in u.rut.upper() if ch.isalnum()))
-        ]
+        # Búsqueda por ID de empleado, nombre, correo o los últimos 3 dígitos del RUT
+        q = busqueda_rut.lower()
+
+        def coincide(u):
+            return any(q in (valor or "").lower() for valor in (u.id_empleado, u.nombre_completo, u.email, u.rut_final))
+
+        usuarios_pendientes = [u for u in usuarios_pendientes if coincide(u)]
+        usuarios_aprobados = [u for u in usuarios_aprobados if coincide(u)]
 
     return render(request, "gestor_biologica_monco/usuarios.html", {
         "panel_bloqueado": panel_bloqueado,

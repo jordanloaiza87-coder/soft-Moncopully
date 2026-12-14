@@ -4,7 +4,7 @@
         const rolActual = CTX.rol_actual;
         const rolTitulo = CTX.rol_titulo;
         const nombreActivo = CTX.nombre;
-        const rutActivo = CTX.rut;
+        const idEmpleadoActivo = CTX.id_empleado || '';
         const esAdmin = CTX.es_admin;
         const puedeRendimiento = CTX.puede_rendimiento;
         const puedeInseminacion = CTX.puede_inseminacion;
@@ -83,7 +83,7 @@
                 '<div class="user-menu" role="menu">' +
                     '<div class="user-menu-head">' +
                         '<strong>' + escapeHtml(nombreActivo) + '</strong>' +
-                        '<small>RUT ' + escapeHtml(rutActivo) + '</small>' +
+                        (idEmpleadoActivo ? '<small>ID de empleado ' + escapeHtml(idEmpleadoActivo) + '</small>' : '') +
                         '<span class="user-menu-role">' + escapeHtml(rolTitulo) + '</span>' +
                     '</div>' +
                     '<a href="/login/?logout=1">' + svgIcon('cambiar') + 'Cambiar usuario</a>' +

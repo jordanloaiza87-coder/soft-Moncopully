@@ -8,7 +8,7 @@
  *
  * Se entrega desde /sw.js (vista service_worker) para que controle toda la app.
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE_PAGINAS = 'monco-paginas-' + VERSION;
 const CACHE_ESTATICOS = 'monco-estaticos-' + VERSION;
 const ESPERA_RED_MS = 10000; // con señal débil, pasados 10 s se muestra la copia guardada

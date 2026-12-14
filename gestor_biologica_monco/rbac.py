@@ -85,12 +85,22 @@ def verificar_password_usuario(usuario, raw_password):
 RUTS_ADMIN_PROTEGIDOS = ("1111111-1", "22127234-K")
 
 
+def _huellas_admin_protegidas():
+    from .rut_seguro import cifrar_rut
+    return {cifrar_rut(r) for r in RUTS_ADMIN_PROTEGIDOS}
+
+
+def es_admin_protegido(usuario):
+    """Cuentas de Administrador base: siempre admin y nunca se pueden deshabilitar."""
+    return bool(usuario and usuario.rut_cifrado) and usuario.rut_cifrado in _huellas_admin_protegidas()
+
+
 def _clave_admin_inicial():
     """
     Clave de las cuentas admin creadas automáticamente.
     Se toma de ADMIN_PASSWORD_INICIAL; en local sin esa variable se usa "admin123" (demo).
     En la nube (Render) sin la variable la cuenta queda sin clave utilizable: hay que
-    definirla con  python manage.py cambiar_clave <RUT>.
+    definirla con  python manage.py cambiar_clave <correo>.
     """
     import os
     clave = os.environ.get("ADMIN_PASSWORD_INICIAL")
@@ -128,15 +138,15 @@ def asegurar_usuarios_iniciales():
             except Exception:
                 pass
 
-        ruts_existentes = {normalizar_rut(u.rut): u for u in Usuario.objects.all()}
+        from .rut_seguro import cifrar_rut
+        huellas_existentes = set(Usuario.objects.values_list("rut_cifrado", flat=True))
         cuentas_admin_base = [
-            ("1.111.111-1", "1111111-1", "jordan loaiza", "jordanloaiza@gmail.com"),
-            ("22.127.234-K", "22127234-K", "jordan bastian", "jordanloaiza87@gmail.com"),
+            ("1111111-1", "jordan loaiza", "jordanloaiza@gmail.com"),
+            ("22127234-K", "jordan bastian", "jordanloaiza87@gmail.com"),
         ]
-        for rut_vis, norm_k, nombre_adm, email_adm in cuentas_admin_base:
-            if norm_k not in ruts_existentes and not Usuario.objects.filter(email__iexact=email_adm).exists():
-                Usuario.objects.create(
-                    rut=rut_vis,
+        for rut_base, nombre_adm, email_adm in cuentas_admin_base:
+            if cifrar_rut(rut_base) not in huellas_existentes and not Usuario.objects.filter(email__iexact=email_adm).exists():
+                nuevo_admin = Usuario(
                     nombre_completo=nombre_adm,
                     email=email_adm,
                     password=_clave_admin_inicial(),
@@ -150,11 +160,14 @@ def asegurar_usuarios_iniciales():
                     acceso_bovinos=True,
                     activo=True,
                 )
+                nuevo_admin.asignar_rut(rut_base)
+                nuevo_admin.save()
 
         # Asegurar que los RUTs de Administrador estén siempre habilitados como Admin
+        huellas_protegidas = _huellas_admin_protegidas()
         for u in Usuario.objects.all():
             cambios = []
-            if normalizar_rut(u.rut) in RUTS_ADMIN_PROTEGIDOS:
+            if u.rut_cifrado in huellas_protegidas:
                 if u.rol != "admin":
                     u.rol = "admin"
                     cambios.append("rol")
@@ -188,14 +201,20 @@ def asegurar_usuarios_iniciales():
 
 
 def buscar_usuario_por_rut(rut_ingresado):
+    """Busca por la huella del RUT (el RUT en texto claro no está guardado)."""
+    from .rut_seguro import cifrar_rut, rut_canonico
     asegurar_usuarios_iniciales()
-    rut_norm = normalizar_rut(rut_ingresado)
-    if not rut_norm:
+    if len(rut_canonico(rut_ingresado)) < 2:
         return None
-    for u in Usuario.objects.all():
-        if normalizar_rut(u.rut) == rut_norm:
-            return u
-    return None
+    return Usuario.objects.filter(rut_cifrado=cifrar_rut(rut_ingresado)).first()
+
+
+def buscar_usuario_por_correo(correo):
+    asegurar_usuarios_iniciales()
+    correo = (correo or "").strip()
+    if not correo:
+        return None
+    return Usuario.objects.filter(email__iexact=correo).first()
 
 
 def obtener_usuario_activo(request):
@@ -204,12 +223,6 @@ def obtener_usuario_activo(request):
     if uid:
         u = Usuario.objects.filter(pk=uid, activo=True).first()
         if u:
-            return u
-
-    rut_ses = request.session.get("usuario_rut")
-    if rut_ses:
-        u = buscar_usuario_por_rut(rut_ses)
-        if u and u.activo:
             return u
 
     return None
@@ -222,7 +235,7 @@ def contexto_rbac(request):
             "rol_actual": "pendiente",
             "rol_titulo": "Sin Sesión",
             "usuario_nombre_activo": "Invitado",
-            "usuario_rut_activo": "",
+            "usuario_id_empleado_activo": "",
             "usuario_email_activo": "",
             "es_admin": False,
             "aprobado_por_admin": False,
@@ -243,7 +256,7 @@ def contexto_rbac(request):
         "rol_actual": usuario.rol,
         "rol_titulo": usuario.get_rol_display(),
         "usuario_nombre_activo": usuario.nombre_completo,
-        "usuario_rut_activo": usuario.rut,
+        "usuario_id_empleado_activo": usuario.id_empleado or "",
         "usuario_email_activo": usuario.email,
         "es_admin": es_admin,
         "aprobado_por_admin": usuario.aprobado_por_admin,

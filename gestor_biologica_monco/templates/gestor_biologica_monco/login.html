@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agrícola Moncopulli - Acceso por RUT</title>
+    <title>Agrícola Moncopulli - Iniciar sesión</title>
     {% include "gestor_biologica_monco/_icono_app.html" %}
     <style>
         :root {
@@ -301,8 +301,8 @@
             10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); }
             30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); }
         }
-        #paso1Rut, #paso2Password, #paso2RegistroNuevo, #paso3RecuperacionGmail { animation: stepIn 0.45s var(--ease-out) both; }
-        #paso1Rut { animation-delay: 0.25s; }
+        #paso1Correo, #paso2Password, #paso2RegistroNuevo, #paso3Recuperacion { animation: stepIn 0.45s var(--ease-out) both; }
+        #paso1Correo { animation-delay: 0.25s; }
 
         .step-badge { background: #ecfdf3; color: var(--primary); border-radius: 999px; padding: 5px 12px; font-size: 0.7rem; letter-spacing: 0.7px; }
         .step-desc { color: #6b7a71; font-size: 0.85rem; }
@@ -387,113 +387,102 @@
             {{ error|default:"" }}
         </div>
 
-        <!-- PASO 1: INGRESAR RUT (CON PUNTOS Y GUION AUTOMÁTICOS) -->
-        <div id="paso1Rut">
-            <span class="step-badge">Iniciar con su RUT</span>
+        <!-- PASO 1: INGRESAR CORREO -->
+        <div id="paso1Correo">
+            <span class="step-badge">Iniciar sesión</span>
             <p class="step-desc">
-                Escriba su RUT. Los puntos y el guion se agregan automáticamente al escribir.
+                Ingrese el correo electrónico con el que se registró.
             </p>
 
-            <form onsubmit="verificarRutPaso1(event)">
+            <form onsubmit="verificarCorreoPaso1(event)">
                 <div class="form-group">
-                    <label for="inputRutPrincipal">RUT del Usuario</label>
-                    <input type="text" id="inputRutPrincipal" class="form-control" placeholder="Ej. 11.111.111-1" maxlength="12" oninput="formatearInputRut(this)" required autofocus>
+                    <label for="inputCorreoPrincipal">Correo electrónico</label>
+                    <input type="email" id="inputCorreoPrincipal" class="form-control" placeholder="nombre@gmail.com"
+                           autocomplete="username" inputmode="email" required autofocus>
                 </div>
-                <button type="submit" class="btn-login">Continuar con RUT</button>
+                <button type="submit" class="btn-login">Continuar</button>
             </form>
         </div>
 
-        <!-- PASO 2A: RUT YA REGISTRADO -> PEDIR CONTRASEÑA -->
+        <!-- PASO 2A: CORREO REGISTRADO -> PEDIR CONTRASEÑA -->
         <div id="paso2Password" style="display: none;">
-            <span class="step-badge">Usuario Registrado</span>
+            <span class="step-badge">Bienvenido/a <span id="labelNombreRegistrado"></span></span>
             <div class="rut-pill-bar">
-                <span>RUT: <strong id="labelRutRegistrado"></strong></span>
-                <button type="button" class="btn-link-inline" onclick="volverPaso1()">Cambiar RUT</button>
+                <span><strong id="labelCorreoRegistrado"></strong></span>
+                <button type="button" class="btn-link-inline" onclick="volverPaso1()">Cambiar correo</button>
             </div>
 
             <form onsubmit="iniciarSesionPaso2(event)">
                 <div class="form-group">
-                    <label for="inputPasswordLogin">Ingrese su Contraseña</label>
-                    <input type="password" id="inputPasswordLogin" class="form-control" placeholder="Contraseña de acceso" required>
+                    <label for="inputPasswordLogin">Contraseña</label>
+                    <input type="password" id="inputPasswordLogin" class="form-control" placeholder="Contraseña de acceso"
+                           autocomplete="current-password" required>
                 </div>
                 <button type="submit" class="btn-login">Iniciar Sesión</button>
             </form>
 
             <div class="recovery-row">
-                <button type="button" class="btn-recovery" onclick="abrirRecuperacionGmail()">
-                    ¿Olvidó su contraseña? Recuperar contraseña vía Gmail
+                <button type="button" class="btn-recovery" onclick="abrirRecuperacion()">
+                    ¿Olvidó su contraseña? Recuperarla con su RUT
                 </button>
             </div>
         </div>
 
-        <!-- PASO 2B: RUT NO REGISTRADO -> PRIMERO REGISTRAR GMAIL Y DESPUÉS CREAR CONTRASEÑA -->
+        <!-- PASO 2B: CORREO NO REGISTRADO -> REGISTRO CON RUT (SE GUARDA CIFRADO) -->
         <div id="paso2RegistroNuevo" style="display: none;">
-            <span class="step-badge">Nuevo Registro por RUT</span>
+            <span class="step-badge">Crear cuenta</span>
             <div class="rut-pill-bar">
-                <span>RUT Nuevo: <strong id="labelRutNuevo"></strong></span>
-                <button type="button" class="btn-link-inline" onclick="volverPaso1()">Cambiar RUT</button>
+                <span><strong id="labelCorreoNuevo"></strong></span>
+                <button type="button" class="btn-link-inline" onclick="volverPaso1()">Cambiar correo</button>
             </div>
-
-            <!-- Sub-paso 1: Registrar Correo Gmail -->
-            <div id="subpasoRegistrarGmail">
-                <p class="step-desc">
-                    Este RUT no se encuentra registrado en la base de datos. Ingrese su correo <strong>Gmail</strong> y su nombre para vincular su cuenta.
-                </p>
-                <form onsubmit="continuarACrearPassword(event)">
-                    <div class="form-group">
-                        <label for="inputNombreNuevo">Nombre Completo</label>
-                        <input type="text" id="inputNombreNuevo" class="form-control" placeholder="Ej. Pedro Morales" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="inputGmailNuevo">Correo Electrónico (Gmail)</label>
-                        <input type="email" id="inputGmailNuevo" class="form-control" placeholder="ejemplo@gmail.com" required>
-                    </div>
-                    <button type="submit" class="btn-login">Continuar para Crear Contraseña</button>
-                </form>
-            </div>
-
-            <!-- Sub-paso 2: Crear Contraseña e Ingresar a Sala de Espera de Permisos -->
-            <div id="subpasoCrearPassword" style="display: none;">
-                <p class="step-desc">
-                    Correo vinculado: <strong id="labelGmailVinculado"></strong>. Cree su contraseña personal (se guardará cifrada y protegida).
-                </p>
-                <form onsubmit="completarRegistroNuevo(event)">
-                    <div class="form-group">
-                        <label for="inputPasswordNuevo">Crear Contraseña</label>
-                        <input type="password" id="inputPasswordNuevo" class="form-control" placeholder="Mínimo 4 caracteres" minlength="4" required>
-                    </div>
-                    <button type="submit" class="btn-login">Registrar e Ingresar al Sistema</button>
-                </form>
-            </div>
+            <p class="step-desc">
+                Este correo aún no tiene cuenta. Complete sus datos para registrarse. Su RUT se guarda
+                <strong>cifrado</strong> y nunca se muestra completo (Ley 21.719 de Protección de Datos Personales).
+            </p>
+            <form onsubmit="completarRegistroNuevo(event)">
+                <div class="form-group">
+                    <label for="inputNombreNuevo">Nombre completo</label>
+                    <input type="text" id="inputNombreNuevo" class="form-control" placeholder="Ej. Pedro Morales" autocomplete="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="inputRutNuevo">RUT</label>
+                    <input type="text" id="inputRutNuevo" class="form-control" placeholder="Ej. 12.345.678-5" maxlength="12"
+                           oninput="formatearInputRut(this)" autocomplete="off" required>
+                </div>
+                <div class="form-group">
+                    <label for="inputPasswordNuevo">Crear contraseña</label>
+                    <input type="password" id="inputPasswordNuevo" class="form-control" placeholder="Mínimo 6 caracteres"
+                           minlength="6" autocomplete="new-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="inputPasswordNuevo2">Repetir contraseña</label>
+                    <input type="password" id="inputPasswordNuevo2" class="form-control" placeholder="Escríbala otra vez"
+                           minlength="6" autocomplete="new-password" required>
+                </div>
+                <button type="submit" class="btn-login">Registrarme</button>
+            </form>
         </div>
 
-        <!-- PASO 3: RECUPERACIÓN DE CONTRASEÑA VÍA GMAIL (SIMULACIÓN) -->
-        <div id="paso3RecuperacionGmail" style="display: none;">
-            <span class="step-badge">Recuperación de Contraseña (Gmail)</span>
+        <!-- PASO 3: RECUPERAR CONTRASEÑA CON EL RUT -->
+        <div id="paso3Recuperacion" style="display: none;">
+            <span class="step-badge">Recuperar contraseña</span>
             <div class="rut-pill-bar">
-                <span>RUT: <strong id="labelRutRecuperacion"></strong></span>
+                <span><strong id="labelCorreoRecuperacion"></strong></span>
                 <button type="button" class="btn-link-inline" onclick="volverAPasoPassword()">Volver</button>
             </div>
-
-            <!-- Bandeja de simulación de correo recibido en Gmail -->
-            <div class="gmail-sim-box">
-                <span class="gmail-header">Simulación de Bandeja Gmail Recibida</span>
-                <div>Para: <strong id="simEmailDestino"></strong></div>
-                <div>Asunto: Código de recuperación de clave — Agrícola Moncopulli</div>
-                <div>Su código de verificación es:</div>
-                <span class="gmail-code-badge" id="simCodigoValor">------</span>
-            </div>
-
-            <form onsubmit="confirmarCambioPasswordGmail(event)">
+            <p class="step-desc">Para confirmar que es usted, ingrese el RUT con el que se registró y su nueva contraseña.</p>
+            <form onsubmit="confirmarRecuperacion(event)">
                 <div class="form-group">
-                    <label for="inputCodigoGmail">Código Recibido en su Gmail (6 dígitos)</label>
-                    <input type="text" id="inputCodigoGmail" class="form-control" placeholder="Ingrese el código de 6 dígitos" maxlength="6" required>
+                    <label for="inputRutRecuperacion">RUT</label>
+                    <input type="text" id="inputRutRecuperacion" class="form-control" placeholder="Ej. 12.345.678-5" maxlength="12"
+                           oninput="formatearInputRut(this)" autocomplete="off" required>
                 </div>
                 <div class="form-group">
-                    <label for="inputNuevaPasswordRecup">Nueva Contraseña</label>
-                    <input type="password" id="inputNuevaPasswordRecup" class="form-control" placeholder="Escriba su nueva contraseña" minlength="4" required>
+                    <label for="inputNuevaPasswordRecup">Nueva contraseña</label>
+                    <input type="password" id="inputNuevaPasswordRecup" class="form-control" placeholder="Mínimo 6 caracteres"
+                           minlength="6" autocomplete="new-password" required>
                 </div>
-                <button type="submit" class="btn-login">Actualizar Contraseña e Iniciar</button>
+                <button type="submit" class="btn-login">Actualizar contraseña</button>
             </form>
         </div>
 
@@ -504,7 +493,7 @@
     </div>
 
     <script>
-        let rutActualFormateado = '';
+        let correoActual = '';
 
         function obtenerCsrf() {
             const el = document.querySelector('input[name="csrfmiddlewaretoken"]');
@@ -524,243 +513,139 @@
             box.style.display = 'block';
         }
 
-        // Formatea automáticamente con puntos y guion mientras el usuario escribe su RUT
+        function enviar(datos) {
+            const fd = new FormData();
+            fd.append('csrfmiddlewaretoken', obtenerCsrf());
+            Object.keys(datos).forEach(function (k) { fd.append(k, datos[k]); });
+            return fetch('/login/', {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: fd
+            }).then(function (r) { return r.json(); });
+        }
+
+        function errorDeConexion() {
+            mostrarAlerta('No hay conexión con el servidor. Para iniciar sesión por primera vez en este dispositivo necesita internet.', 'danger');
+        }
+
+        // Formatea con puntos y guion mientras se escribe el RUT
         function formatearInputRut(input) {
             let valor = (input.value || '').replace(/[^0-9kK]/g, '').toUpperCase();
-            if (valor.length === 0) {
-                input.value = '';
-                return;
-            }
-            if (valor.length === 1) {
+            if (valor.length <= 1) {
                 input.value = valor;
                 return;
             }
-            if (valor.length > 9) {
-                valor = valor.substring(0, 9);
-            }
+            if (valor.length > 9) valor = valor.substring(0, 9);
             const cuerpo = valor.slice(0, -1);
             const dv = valor.slice(-1);
-            const cuerpoConPuntos = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-            input.value = cuerpoConPuntos + '-' + dv;
+            input.value = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '-' + dv;
         }
 
         function ocultarTodosLosPasos() {
-            document.getElementById('paso1Rut').style.display = 'none';
-            document.getElementById('paso2Password').style.display = 'none';
-            document.getElementById('paso2RegistroNuevo').style.display = 'none';
-            document.getElementById('paso3RecuperacionGmail').style.display = 'none';
+            ['paso1Correo', 'paso2Password', 'paso2RegistroNuevo', 'paso3Recuperacion'].forEach(function (id) {
+                document.getElementById(id).style.display = 'none';
+            });
+        }
+
+        function mostrarPaso(id, foco) {
+            ocultarTodosLosPasos();
+            document.getElementById(id).style.display = 'block';
+            if (foco) document.getElementById(foco).focus();
         }
 
         function volverPaso1() {
             mostrarAlerta('', '');
-            ocultarTodosLosPasos();
-            document.getElementById('paso1Rut').style.display = 'block';
-            document.getElementById('inputRutPrincipal').focus();
+            mostrarPaso('paso1Correo', 'inputCorreoPrincipal');
         }
 
         function volverAPasoPassword() {
             mostrarAlerta('', '');
-            ocultarTodosLosPasos();
-            document.getElementById('paso2Password').style.display = 'block';
-            document.getElementById('inputPasswordLogin').focus();
+            mostrarPaso('paso2Password', 'inputPasswordLogin');
         }
 
-        function verificarRutPaso1(e) {
+        function verificarCorreoPaso1(e) {
             e.preventDefault();
             mostrarAlerta('', '');
-            const inputRut = document.getElementById('inputRutPrincipal');
-            formatearInputRut(inputRut);
-            const rutVal = inputRut.value.trim();
-
-            if (rutVal.length < 3 || rutVal.indexOf('-') === -1) {
-                mostrarAlerta('Ingrese su RUT completo para continuar.', 'danger');
-                return;
-            }
-
-            const fd = new FormData();
-            fd.append('csrfmiddlewaretoken', obtenerCsrf());
-            fd.append('accion', 'verificar_rut');
-            fd.append('rut', rutVal);
-
-            fetch('/login/', {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: fd
-            })
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
+            const correo = document.getElementById('inputCorreoPrincipal').value.trim().toLowerCase();
+            enviar({ accion: 'verificar_correo', email: correo }).then(function (data) {
                 if (!data.ok) {
-                    mostrarAlerta(data.error || 'Error al verificar el RUT.', 'danger');
+                    mostrarAlerta(data.error || 'No se pudo verificar el correo.', 'danger');
                     return;
                 }
-                rutActualFormateado = data.rut;
-                ocultarTodosLosPasos();
-
+                correoActual = data.email;
                 if (data.registrado) {
-                    document.getElementById('labelRutRegistrado').textContent = data.rut;
+                    document.getElementById('labelCorreoRegistrado').textContent = data.email;
+                    document.getElementById('labelNombreRegistrado').textContent = (data.nombre || '').split(' ')[0];
                     document.getElementById('inputPasswordLogin').value = '';
-                    document.getElementById('paso2Password').style.display = 'block';
-                    document.getElementById('inputPasswordLogin').focus();
+                    mostrarPaso('paso2Password', 'inputPasswordLogin');
                 } else {
-                    document.getElementById('labelRutNuevo').textContent = data.rut;
-                    document.getElementById('subpasoRegistrarGmail').style.display = 'block';
-                    document.getElementById('subpasoCrearPassword').style.display = 'none';
-                    document.getElementById('paso2RegistroNuevo').style.display = 'block';
-                    document.getElementById('inputNombreNuevo').focus();
+                    document.getElementById('labelCorreoNuevo').textContent = data.email;
+                    mostrarPaso('paso2RegistroNuevo', 'inputNombreNuevo');
                 }
-            })
-            .catch(function() {
-                mostrarAlerta('Error de conexión al verificar el RUT.', 'danger');
-            });
+            }).catch(errorDeConexion);
         }
 
         function iniciarSesionPaso2(e) {
             e.preventDefault();
             mostrarAlerta('', '');
-            const passVal = document.getElementById('inputPasswordLogin').value;
-
-            const fd = new FormData();
-            fd.append('csrfmiddlewaretoken', obtenerCsrf());
-            fd.append('accion', 'iniciar_sesion');
-            fd.append('rut', rutActualFormateado);
-            fd.append('password', passVal);
-
-            fetch('/login/', {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: fd
-            })
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                if (data.ok && data.redirect) {
-                    window.location.href = data.redirect;
-                } else {
-                    mostrarAlerta(data.error || 'Contraseña incorrecta.', 'danger');
-                }
-            });
-        }
-
-        function continuarACrearPassword(e) {
-            e.preventDefault();
-            mostrarAlerta('', '');
-            const gmail = document.getElementById('inputGmailNuevo').value.trim();
-            if (gmail.indexOf('@') === -1) {
-                mostrarAlerta('Ingrese un correo Gmail válido.', 'danger');
-                return;
-            }
-
-            const fd = new FormData();
-            fd.append('csrfmiddlewaretoken', obtenerCsrf());
-            fd.append('accion', 'verificar_gmail');
-            fd.append('email', gmail);
-
-            fetch('/login/', {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: fd
-            })
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                if (!data.ok) {
-                    mostrarAlerta(data.error || 'Este correo Gmail ya está en uso.', 'danger');
-                    return;
-                }
-                document.getElementById('labelGmailVinculado').textContent = data.email || gmail;
-                document.getElementById('subpasoRegistrarGmail').style.display = 'none';
-                document.getElementById('subpasoCrearPassword').style.display = 'block';
-                document.getElementById('inputPasswordNuevo').focus();
-            })
-            .catch(function() {
-                mostrarAlerta('Error al verificar la disponibilidad del correo Gmail.', 'danger');
-            });
+            enviar({
+                accion: 'iniciar_sesion',
+                email: correoActual,
+                password: document.getElementById('inputPasswordLogin').value
+            }).then(function (data) {
+                if (data.ok && data.redirect) window.location.href = data.redirect;
+                else mostrarAlerta(data.error || 'Contraseña incorrecta.', 'danger');
+            }).catch(errorDeConexion);
         }
 
         function completarRegistroNuevo(e) {
             e.preventDefault();
             mostrarAlerta('', '');
-            const nombre = document.getElementById('inputNombreNuevo').value.trim();
-            const gmail = document.getElementById('inputGmailNuevo').value.trim();
             const pass = document.getElementById('inputPasswordNuevo').value;
-
-            const fd = new FormData();
-            fd.append('csrfmiddlewaretoken', obtenerCsrf());
-            fd.append('accion', 'registrar_nuevo');
-            fd.append('rut', rutActualFormateado);
-            fd.append('nombre_completo', nombre);
-            fd.append('email', gmail);
-            fd.append('password', pass);
-
-            fetch('/login/', {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: fd
-            })
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                if (data.ok && data.redirect) {
-                    window.location.href = data.redirect;
-                } else {
-                    mostrarAlerta(data.error || 'No se pudo completar el registro.', 'danger');
-                }
-            });
+            if (pass !== document.getElementById('inputPasswordNuevo2').value) {
+                mostrarAlerta('Las contraseñas no coinciden.', 'danger');
+                return;
+            }
+            const inputRut = document.getElementById('inputRutNuevo');
+            formatearInputRut(inputRut);
+            enviar({
+                accion: 'registrar_nuevo',
+                email: correoActual,
+                nombre_completo: document.getElementById('inputNombreNuevo').value.trim(),
+                rut: inputRut.value.trim(),
+                password: pass
+            }).then(function (data) {
+                if (data.ok && data.redirect) window.location.href = data.redirect;
+                else mostrarAlerta(data.error || 'No se pudo completar el registro.', 'danger');
+            }).catch(errorDeConexion);
         }
 
-        function abrirRecuperacionGmail() {
+        function abrirRecuperacion() {
             mostrarAlerta('', '');
-            const fd = new FormData();
-            fd.append('csrfmiddlewaretoken', obtenerCsrf());
-            fd.append('accion', 'solicitar_codigo_gmail');
-            fd.append('rut', rutActualFormateado);
-
-            fetch('/login/', {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: fd
-            })
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                if (!data.ok) {
-                    mostrarAlerta(data.error || 'Error al solicitar recuperación.', 'danger');
-                    return;
-                }
-                ocultarTodosLosPasos();
-                document.getElementById('labelRutRecuperacion').textContent = rutActualFormateado;
-                document.getElementById('simEmailDestino').textContent = data.email;
-                document.getElementById('simCodigoValor').textContent = data.codigo_simulado;
-                document.getElementById('inputCodigoGmail').value = '';
-                document.getElementById('inputNuevaPasswordRecup').value = '';
-                document.getElementById('paso3RecuperacionGmail').style.display = 'block';
-                document.getElementById('inputCodigoGmail').focus();
-            });
+            document.getElementById('labelCorreoRecuperacion').textContent = correoActual;
+            document.getElementById('inputRutRecuperacion').value = '';
+            document.getElementById('inputNuevaPasswordRecup').value = '';
+            mostrarPaso('paso3Recuperacion', 'inputRutRecuperacion');
         }
 
-        function confirmarCambioPasswordGmail(e) {
+        function confirmarRecuperacion(e) {
             e.preventDefault();
             mostrarAlerta('', '');
-            const codigo = document.getElementById('inputCodigoGmail').value.trim();
-            const nuevaPass = document.getElementById('inputNuevaPasswordRecup').value;
-
-            const fd = new FormData();
-            fd.append('csrfmiddlewaretoken', obtenerCsrf());
-            fd.append('accion', 'cambiar_password_codigo');
-            fd.append('rut', rutActualFormateado);
-            fd.append('codigo', codigo);
-            fd.append('nueva_password', nuevaPass);
-
-            fetch('/login/', {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: fd
-            })
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
+            const inputRut = document.getElementById('inputRutRecuperacion');
+            formatearInputRut(inputRut);
+            enviar({
+                accion: 'recuperar_password',
+                email: correoActual,
+                rut: inputRut.value.trim(),
+                nueva_password: document.getElementById('inputNuevaPasswordRecup').value
+            }).then(function (data) {
                 if (data.ok) {
                     volverAPasoPassword();
                     mostrarAlerta(data.mensaje, 'success');
                 } else {
-                    mostrarAlerta(data.error || 'Código incorrecto.', 'danger');
+                    mostrarAlerta(data.error || 'No se pudo actualizar la contraseña.', 'danger');
                 }
-            });
+            }).catch(errorDeConexion);
         }
     </script>
 </body>

@@ -9,11 +9,17 @@ No depende de que el PC esté encendido.
 
 1. Cambiar las claves por defecto (`admin123`) de las cuentas que aún la tienen:
    ```powershell
-   .\venv\Scripts\python.exe manage.py cambiar_clave 1.111.111-1
-   .\venv\Scripts\python.exe manage.py cambiar_clave 22.127.234-K
-   .\venv\Scripts\python.exe manage.py cambiar_clave 22.222.222-2
-   .\venv\Scripts\python.exe manage.py cambiar_clave 33.333.333-3
+   .\venv\Scripts\python.exe manage.py cambiar_clave EMP-0001
+   .\venv\Scripts\python.exe manage.py cambiar_clave EMP-0003
+   .\venv\Scripts\python.exe manage.py cambiar_clave EMP-0004
+   .\venv\Scripts\python.exe manage.py cambiar_clave EMP-0005
    ```
+   (También sirve el correo del usuario en vez del ID de empleado.)
+
+   **RUT protegido:** el RUT se guarda solo como huella HMAC-SHA256 (no se puede leer) más
+   sus últimos 3 dígitos. La clave de esa huella es `RUT_HASH_KEY` o, si no existe, se deriva
+   de `DJANGO_SECRET_KEY`. Si esa clave cambia, la recuperación de contraseña por RUT deja de
+   reconocer los RUT ya guardados (el inicio de sesión por correo no se ve afectado).
 2. Subir el código a un repositorio de GitHub al que su cuenta tenga acceso
    (incluyendo `render.yaml`, `build.sh` y las carpetas `static/`).
 

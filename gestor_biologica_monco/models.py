@@ -59,7 +59,11 @@ class Usuario(models.Model):
         ('operario', 'Operario de Terreno'),
     ]
     id_usuario = models.AutoField(primary_key=True)
-    rut = models.CharField(max_length=20, unique=True)
+    # ID de empleado visible (EMP-0001); se asigna solo al crear el usuario
+    id_empleado = models.CharField(max_length=12, unique=True, null=True, blank=True)
+    # RUT protegido (Ley 21.719): solo su huella HMAC-SHA256 y los últimos 3 dígitos (ver rut_seguro.py)
+    rut_cifrado = models.CharField(max_length=64, unique=True, null=True, blank=True)
+    rut_final = models.CharField(max_length=3, blank=True, default='')
     nombre_completo = models.CharField(max_length=100, default='Usuario')
     email = models.EmailField(max_length=120, unique=True)
     password = models.CharField(max_length=128)
@@ -73,8 +77,31 @@ class Usuario(models.Model):
     acceso_bovinos = models.BooleanField(default=False)
     activo = models.BooleanField(default=True)
 
+    def asignar_rut(self, rut):
+        from .rut_seguro import cifrar_rut, ultimos_digitos
+        self.rut_cifrado = cifrar_rut(rut)
+        self.rut_final = ultimos_digitos(rut)
+
+    @property
+    def rut_oculto(self):
+        from .rut_seguro import rut_oculto
+        return rut_oculto(self.rut_final)
+
+    @staticmethod
+    def siguiente_id_empleado():
+        numeros = [
+            int(v.split('-')[1]) for v in Usuario.objects.exclude(id_empleado__isnull=True).values_list('id_empleado', flat=True)
+            if v and '-' in v and v.split('-')[1].isdigit()
+        ]
+        return f"EMP-{(max(numeros) + 1 if numeros else 1):04d}"
+
+    def save(self, *args, **kwargs):
+        if not self.id_empleado:
+            self.id_empleado = Usuario.siguiente_id_empleado()
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"{self.rut} ({self.email}) - {self.get_rol_display()}"
+        return f"{self.id_empleado} {self.nombre_completo} ({self.email}) - {self.get_rol_display()}"
 
 
 # --- Modelos de Ganado ---
