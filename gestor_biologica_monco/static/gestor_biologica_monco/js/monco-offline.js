@@ -35,6 +35,26 @@
     var sincronizando = false;
     var esLogin = location.pathname.indexOf('/login') === 0;
 
+    // ---------- Instalar como aplicación (PC, Android, iPhone) ----------
+    var eventoInstalar = null;
+    var esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    function yaInstalada() {
+        return window.matchMedia('(display-mode: standalone)').matches ||
+            window.matchMedia('(display-mode: window-controls-overlay)').matches ||
+            navigator.standalone === true;
+    }
+    window.addEventListener('beforeinstallprompt', function (ev) {
+        ev.preventDefault();          // mostramos nuestro propio botón
+        eventoInstalar = ev;
+        pintarInstalar();
+    });
+    window.addEventListener('appinstalled', function () {
+        eventoInstalar = null;
+        pintarInstalar();
+        mostrarToast('✓ Moncopulli quedó instalada. Ábrela desde el escritorio o el menú Inicio.', 7000);
+    });
+
     // ---------- IndexedDB ----------
     function abrirDB() {
         return new Promise(function (resolve, reject) {
@@ -100,6 +120,10 @@
         '#moncoOffPanel .it small{color:#6b7a70;display:block}#moncoOffPanel .it .e{color:#9b1c1c;display:block;margin-top:3px}',
         '#moncoOffPanel button{border:0;border-radius:7px;padding:6px 10px;cursor:pointer;font-size:12px;margin:4px 6px 0 0}',
         '#moncoOffPanel .b1{background:#0f2f1c;color:#fff}#moncoOffPanel .b2{background:#eee;color:#333}',
+        '#moncoInstalar{position:fixed;right:14px;bottom:14px;z-index:99999;display:none;align-items:center;gap:8px;',
+        'border:0;border-radius:999px;padding:11px 18px;cursor:pointer;font:700 14px system-ui,sans-serif;color:#fff;',
+        'background:linear-gradient(135deg,#1f6b3a,#0f2f1c);box-shadow:0 6px 18px rgba(15,47,28,.35)}',
+        '#moncoInstalar:hover{filter:brightness(1.1)}#moncoInstalar svg{width:18px;height:18px}',
         '#moncoToast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:99999;background:#0f2f1c;color:#fff;',
         'padding:11px 16px;border-radius:10px;font:500 14px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);',
         'max-width:90vw;text-align:center;display:none}'
@@ -117,6 +141,27 @@
         toast.style.display = 'block';
         clearTimeout(mostrarToast.t);
         mostrarToast.t = setTimeout(function () { toast.style.display = 'none'; }, ms || 4500);
+    }
+
+    var botonInstalar = document.createElement('button');
+    botonInstalar.id = 'moncoInstalar';
+    botonInstalar.type = 'button';
+    botonInstalar.title = 'Instalar Moncopulli en este equipo';
+    botonInstalar.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+        'stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>' +
+        '<span>Instalar app</span>';
+    botonInstalar.addEventListener('click', function () {
+        if (eventoInstalar) {
+            eventoInstalar.prompt();
+            eventoInstalar.userChoice.then(function () { eventoInstalar = null; pintarInstalar(); });
+        } else if (esIOS) {
+            alert('Para instalar Moncopulli en el iPhone o iPad:\n\n1. Toca el botón Compartir (cuadrado con flecha hacia arriba).\n' +
+                '2. Elige "Agregar a pantalla de inicio".\n3. Toca "Agregar".');
+        }
+    });
+    function pintarInstalar() {
+        var visible = !yaInstalada() && (eventoInstalar || esIOS);
+        botonInstalar.style.display = visible ? 'flex' : 'none';
     }
 
     function pintar() {
@@ -298,6 +343,8 @@
     function iniciar() {
         document.body.appendChild(raiz);
         document.body.appendChild(toast);
+        document.body.appendChild(botonInstalar);
+        pintarInstalar();
 
         // Aviso del formulario recién guardado sin conexión
         listar().then(function (items) {
