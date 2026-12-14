@@ -266,9 +266,13 @@ class ControlAccesoRolMiddleware:
     def __call__(self, request):
         path = request.path or "/"
 
-        # Al entrar a la raíz (127.0.0.1:8000/), enviar siempre a la pantalla de Iniciar Sesión
+        # Raíz: si la sesión guardada sigue activa va directo a Inicio; si no, a Iniciar Sesión
         if path == "/":
-            return redirect("/login/?logout=1")
+            return redirect("/inicio/" if obtener_usuario_activo(request) else "/login/")
+
+        # Service worker del modo sin conexión (debe cargarse aunque no haya sesión)
+        if path == "/sw.js":
+            return self.get_response(request)
 
         if (
             path.startswith("/login")

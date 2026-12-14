@@ -9,6 +9,7 @@ urlpatterns = [
     path('', views.login, name='raiz'), 
     
     # Tus otras rutas que ya tenías
+    path('sw.js', views.service_worker, name='service_worker'),
     path('inicio/', views.inicio, name='inicio'),
     path('historial/', views.historial, name='historial'),
     path('linaje/', views.linaje, name='linaje'),

@@ -154,6 +154,12 @@ else:
     }
 
 
+# --- Sesión guardada en el dispositivo (modo sin conexión) ---
+# La sesión dura 90 días aunque se cierre el navegador o la app; solo "Cerrar Sesión" la termina.
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 90
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+
+
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 

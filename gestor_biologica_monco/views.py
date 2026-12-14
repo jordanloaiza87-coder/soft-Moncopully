@@ -540,6 +540,9 @@ def login(request):
 
     if request.GET.get("logout") == "1":
         request.session.flush()
+    elif request.method == "GET" and obtener_usuario_activo(request):
+        # Sesión guardada en el dispositivo: no pedir el RUT otra vez
+        return redirect("/inicio/")
 
     if request.method == "POST":
         accion = (request.POST.get("accion") or "iniciar_sesion").strip()
@@ -1783,3 +1786,14 @@ def nuevo_bovino(request):
         "error": error_msg,
         "success": success_msg,
     })
+
+
+def service_worker(request):
+    """Entrega el service worker desde la raíz (/sw.js) para que controle toda la app (modo sin conexión)."""
+    from django.contrib.staticfiles import finders
+    ruta = finders.find("gestor_biologica_monco/js/sw.js")
+    with open(ruta, encoding="utf-8") as archivo:
+        respuesta = HttpResponse(archivo.read(), content_type="application/javascript; charset=utf-8")
+    respuesta["Cache-Control"] = "no-cache"
+    respuesta["Service-Worker-Allowed"] = "/"
+    return respuesta
