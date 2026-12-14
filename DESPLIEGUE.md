@@ -23,7 +23,7 @@ No depende de que el PC esté encendido.
 
 1. Entrar a <https://supabase.com> → **New project**.
 2. Elegir una **contraseña de base de datos** (guárdela) y la región más cercana
-   (ej. *South America (São Paulo)*).
+   (**East US (North Virginia)**, la misma zona donde corre Render).
 3. Cuando el proyecto esté listo: botón **Connect** (arriba) → pestaña **Connection string** →
    **Session pooler** → copiar la URI. Se ve así:
    ```
