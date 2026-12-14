@@ -211,6 +211,18 @@ def inicio(request):
     qs_mortinatos = DiagnosticoGestacion.objects.filter(resultado='mortinato')
     qs_partos_vivos = Parto.objects.exclude(tipo_parto__icontains='mortinato')
 
+    # Se traen las fechas de los últimos 5 años en 2 consultas y se cuentan en memoria
+    # (antes eran 48 consultas COUNT, lentas con la base en la nube)
+    from collections import Counter
+    desde = today.replace(year=today.year - 4, month=1, day=1)
+    fechas_mort = list(qs_mortinatos.filter(fecha_diagnostico__gte=desde).values_list('fecha_diagnostico', flat=True))
+    fechas_nac = list(qs_partos_vivos.filter(fecha_parto__gte=desde).values_list('fecha_parto', flat=True))
+    mort_por_dia, nac_por_dia = Counter(fechas_mort), Counter(fechas_nac)
+    mort_por_mes = Counter((f.year, f.month) for f in fechas_mort)
+    nac_por_mes = Counter((f.year, f.month) for f in fechas_nac)
+    mort_por_ano = Counter(f.year for f in fechas_mort)
+    nac_por_ano = Counter(f.year for f in fechas_nac)
+
     # 1. Por Día (últimos 7 días)
     labels_dia = []
     mort_data_dia = []
@@ -218,25 +230,18 @@ def inicio(request):
     for i in range(6, -1, -1):
         d = today - timedelta(days=i)
         labels_dia.append(d.strftime("%d/%m"))
-        mort_data_dia.append(qs_mortinatos.filter(fecha_diagnostico=d).count())
-        nac_data_dia.append(qs_partos_vivos.filter(fecha_parto=d).count())
+        mort_data_dia.append(mort_por_dia[d])
+        nac_data_dia.append(nac_por_dia[d])
 
     # 2. Por Mes (12 meses del año actual)
     nombres_meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
-    mort_data_mes = []
-    nac_data_mes = []
-    for m in range(1, 13):
-        mort_data_mes.append(qs_mortinatos.filter(fecha_diagnostico__year=today.year, fecha_diagnostico__month=m).count())
-        nac_data_mes.append(qs_partos_vivos.filter(fecha_parto__year=today.year, fecha_parto__month=m).count())
+    mort_data_mes = [mort_por_mes[(today.year, m)] for m in range(1, 13)]
+    nac_data_mes = [nac_por_mes[(today.year, m)] for m in range(1, 13)]
 
     # 3. Por Año (últimos 5 años)
-    labels_ano = []
-    mort_data_ano = []
-    nac_data_ano = []
-    for y in range(today.year - 4, today.year + 1):
-        labels_ano.append(str(y))
-        mort_data_ano.append(qs_mortinatos.filter(fecha_diagnostico__year=y).count())
-        nac_data_ano.append(qs_partos_vivos.filter(fecha_parto__year=y).count())
+    labels_ano = [str(y) for y in range(today.year - 4, today.year + 1)]
+    mort_data_ano = [mort_por_ano[y] for y in range(today.year - 4, today.year + 1)]
+    nac_data_ano = [nac_por_ano[y] for y in range(today.year - 4, today.year + 1)]
 
     ultimos_ingresos = Bovino.objects.filter(activo=True).order_by('-id_bovino')[:5]
 

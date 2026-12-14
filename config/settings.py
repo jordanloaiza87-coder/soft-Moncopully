@@ -160,6 +160,14 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 90
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 
 
+# Cifrado de contraseñas (ver config/hashers.py)
+PASSWORD_HASHERS = [
+    'config.hashers.PBKDF2Rapido',
+    'django.contrib.auth.hashers.PBKDF2PasswordHasher',
+    'django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher',
+]
+
+
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 

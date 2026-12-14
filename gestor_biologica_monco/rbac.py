@@ -70,7 +70,11 @@ def verificar_password_usuario(usuario, raw_password):
     """Verifica la contraseña cifrada (y migra a hash PBKDF2 si estaba en texto plano)."""
     stored = usuario.password or ""
     if stored.startswith("pbkdf2_") or stored.startswith("argon2") or stored.startswith("bcrypt"):
-        return check_password(raw_password, stored)
+        def _recifrar(clave):
+            # Clave correcta con cifrado antiguo (más lento): se actualiza al cifrado actual
+            usuario.password = make_password(clave)
+            usuario.save(update_fields=["password"])
+        return check_password(raw_password, stored, setter=_recifrar)
     if stored == raw_password:
         usuario.password = make_password(raw_password)
         usuario.save(update_fields=["password"])

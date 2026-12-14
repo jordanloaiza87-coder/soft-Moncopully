@@ -8,7 +8,7 @@
  *
  * Se entrega desde /sw.js (vista service_worker) para que controle toda la app.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE_PAGINAS = 'monco-paginas-' + VERSION;
 const CACHE_ESTATICOS = 'monco-estaticos-' + VERSION;
 const ESPERA_RED_MS = 10000; // con señal débil, pasados 10 s se muestra la copia guardada
@@ -197,6 +197,8 @@ self.addEventListener('message', (event) => {
 async function precargar(urls) {
     const cache = await caches.open(CACHE_PAGINAS);
     for (const ruta of urls) {
+        // Pausa entre páginas: el servidor gratis tiene poca CPU y el usuario tiene prioridad
+        await new Promise((resolve) => setTimeout(resolve, 2500));
         try {
             const resp = await fetch(ruta, { credentials: 'same-origin' });
             if (esGuardable(resp)) await cache.put(new URL(ruta, self.location.origin).href, resp);

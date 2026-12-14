@@ -358,7 +358,13 @@
         pintar().then(function () { sincronizar(); });
         navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function () {
             return navigator.serviceWorker.ready;
-        }).then(function () { setTimeout(precargar, 3000); }).catch(function () {});
+        }).then(function () {
+            // Precargar recién cuando el usuario lleva un rato en la app (no compite con el inicio de sesión)
+            setTimeout(function () {
+                if (window.requestIdleCallback) requestIdleCallback(precargar, { timeout: 10000 });
+                else precargar();
+            }, 45000);
+        }).catch(function () {});
 
         navigator.serviceWorker.addEventListener('message', function (ev) {
             if (ev.data && ev.data.tipo === 'pendiente-guardado') pintar();
